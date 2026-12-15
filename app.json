@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "Lyzana",
+    "slug": "lyzana",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "lyzana",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.lyzana.mobile"
+    },
+    "android": {
+      "package": "app.lyzana.mobile"
+    },
+    "web": {
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": [
+              "fa"
+            ],
+            "android": [
+              "fa"
+            ]
+          },
+          "supportsRTL": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "لیزانا برای انتخاب عکس‌های آنالیز به دسترسی به گالری نیاز دارد.",
+          "cameraPermission": "لیزانا برای ثبت عکس‌های آنالیز به دسترسی به دوربین نیاز دارد.",
+          "microphonePermission": false
+        }
+      ]
+    ]
+  }
+}
