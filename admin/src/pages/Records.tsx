@@ -1,17 +1,18 @@
-import { Download, SlidersHorizontal } from "lucide-react";
-import { useEffect, useState } from "react";
-import { RecordDetail, UserDetail } from "../components/Details";
-import { AnalysisTable, ReportTable, UserTable } from "../components/Tables";
+import { ClipboardList, Download, FileChartColumn, ScanFace, Users } from "lucide-react";
+import { useState } from "react";
+import { useAuth } from "../auth";
+import { RecordDetail } from "../components/Details";
+import { BulkActions, ListFilter, ListSort, ListToolbar, useListControls, usePageSelection } from "../components/ListControls";
+import { AnalysisTable, ReportTable } from "../components/Tables";
+import { UserGrid } from "../components/UserGrid";
 import {
   Loading,
   Notice,
   Pagination,
-  SearchBox,
   useApi,
   usePageBounds,
-  useSearch,
 } from "../components/ui";
-import { date, digits, kindLabel, statusLabel } from "../format";
+import { date, kindLabel, number, statusLabel } from "../format";
 import type { Analysis, PageData, Report, User } from "../types";
 
 type Entity = "users" | "analyses" | "reports";
@@ -25,6 +26,23 @@ const descriptions: Record<Entity, string> = {
   analyses: "پیگیری درخواست‌ها و مراحل ثبت عکس",
   reports: "گزارش‌های ثبت‌شدهٔ پوست و مو",
 };
+const icons = { users: Users, analyses: ClipboardList, reports: FileChartColumn };
+const trashTypes = { users: "user", analyses: "analysis", reports: "report" } as const;
+const kindOptions = [
+  { value: "", label: "همهٔ آنالیزها" }, { value: "skin", label: "پوست" }, { value: "hair", label: "مو و پوست سر" },
+];
+const statusOptions = [
+  { value: "", label: "همهٔ وضعیت‌ها" },
+  { value: "uploading", label: "در انتظار عکس" },
+  { value: "completed", label: statusLabel.completed },
+];
+const userSortOptions = [
+  { value: "firstSignIn", label: "اولین ورود ثبت‌شده" },
+  { value: "name", label: "نام و نام خانوادگی" },
+  { value: "date", label: "تاریخ عضویت" },
+  { value: "analyses", label: "تعداد آنالیز" },
+  { value: "reports", label: "تعداد گزارش" },
+];
 
 function saveCsv(entity: Entity, rows: (User | Analysis | Report)[]) {
   const cell = (value: unknown) =>
@@ -38,15 +56,15 @@ function saveCsv(entity: Entity, rows: (User | Analysis | Report)[]) {
     "شماره موبایل",
     "تاریخ ثبت",
     ...(entity === "users"
-      ? ["تعداد آنالیز", "تعداد گزارش"]
+      ? ["اولین ورود ثبت‌شده", "تعداد آنالیز", "تعداد گزارش"]
       : ["نوع", entity === "analyses" ? "وضعیت" : "خلاصه"]),
   ];
   const body = rows.map((row) => [
     row.displayName || "کاربر لیزانا",
     row.phone,
-    date(row.createdAt),
+    date(row.createdAt, true),
     ...("analysisCount" in row
-      ? [row.analysisCount, row.reportCount]
+      ? [row.firstSignedInAt ? date(row.firstSignedInAt, true) : "", row.analysisCount, row.reportCount]
       : [
           kindLabel(row.kind),
           "status" in row ? statusLabel[row.status] || row.status : row.summary,
@@ -74,70 +92,52 @@ export function Records({
   entity: Entity;
   refresh: number;
 }) {
-  const { search, setSearch, query } = useSearch();
+  const { admin } = useAuth();
+  const users = entity === "users";
+  const controls = useListControls(users ? 16 : 15, users ? "firstSignIn" : "date");
   const [kind, setKind] = useState("");
   const [status, setStatus] = useState("");
-  const [page, setPage] = useState(1);
   const [selected, setSelected] = useState("");
-  useEffect(() => {
-    setPage(1);
-  }, [query, kind, status]);
-  const params = new URLSearchParams({ page: String(page), pageSize: "15" });
-  if (query) params.set("q", digits(query).replace(/^09/, "+989"));
+  const { params, page, setPage } = controls;
+  if (users) params.set("dateField", "firstSignIn");
   if (kind) params.set("type", kind);
   if (status) params.set("status", status);
+  const path = "/v1/admin/" + entity + "?" + params;
   const { data, error, loading, reload } = useApi<
     PageData<User | Analysis | Report>
-  >("/v1/admin/" + entity + "?" + params, refresh);
+  >(path, refresh);
   usePageBounds(data, page, setPage);
+  const selection = usePageSelection(data?.items ?? [], path, (item) => entity !== "users" || item.id !== admin?.id);
+  const owner = admin?.role === "owner";
+  const HeadingIcon = icons[entity];
+  const exportRows = data?.items.filter((item) => !selection.ids.length || selection.selected.has(item.id)) ?? [];
+  const canExport = !controls.rangeError && !loading && exportRows.length > 0;
+  const tableProps = { onDetail: setSelected, controls, selection: owner ? selection : undefined };
   return (
     <>
       <div className="page-heading">
-        <div>
-          <h1>{titles[entity]}</h1>
-          <p>{descriptions[entity]}</p>
+        <div className="page-title">
+          <span className="page-title-icon"><HeadingIcon size={22} strokeWidth={1.7} aria-hidden="true" /></span>
+          <div><h1>{titles[entity]}</h1><p>{descriptions[entity]}</p></div>
         </div>
         <button
+          type="button"
           className="button button-outline"
-          disabled={!data?.items.length || loading}
-          onClick={() => data && saveCsv(entity, data.items)}
+          disabled={!canExport}
+          onClick={() => saveCsv(entity, exportRows)}
         >
-          <Download size={16} />
-          خروجی این صفحه
+          <Download size={16} aria-hidden="true" />
+          {selection.ids.length ? `خروجی ${number(selection.ids.length)} مورد` : "خروجی این صفحه"}
         </button>
       </div>
-      <section className="panel records-panel">
-        <div className="table-toolbar">
-          <SearchBox value={search} onChange={setSearch} />
-          <div className="filter-controls">
-            {entity !== "users" && (
-              <>
-                <SlidersHorizontal size={16} />
-                <select
-                  aria-label="نوع آنالیز"
-                  value={kind}
-                  onChange={(e) => setKind(e.target.value)}
-                >
-                  <option value="">همهٔ آنالیزها</option>
-                  <option value="skin">پوست</option>
-                  <option value="hair">مو و پوست سر</option>
-                </select>
-              </>
-            )}
-            {entity === "analyses" && (
-              <select
-                aria-label="وضعیت درخواست"
-                value={status}
-                onChange={(e) => setStatus(e.target.value)}
-              >
-                <option value="">همهٔ وضعیت‌ها</option>
-                <option value="uploading">در انتظار عکس</option>
-                <option value="completed">تکمیل‌شده</option>
-              </select>
-            )}
-          </div>
-        </div>
-        {loading ? (
+      <section className="panel records-panel" aria-label={titles[entity]}>
+        <ListToolbar controls={controls} dateLabel={users ? "اولین ورود" : undefined} placeholder={entity === "reports" ? "جستجو بر اساس کاربر، شماره، شناسه یا متن گزارش" : undefined} onReset={() => { setKind(""); setStatus(""); }}>
+          {users && <ListSort controls={controls} options={userSortOptions} />}
+          {entity !== "users" && <ListFilter label="نوع آنالیز" icon={ScanFace} options={kindOptions} value={kind} onChange={(value) => { setKind(value); setPage(1); }} />}
+          {entity === "analyses" && <ListFilter label="وضعیت درخواست" options={statusOptions} value={status} onChange={(value) => { setStatus(value); setPage(1); }} />}
+        </ListToolbar>
+        {owner && !controls.rangeError && <BulkActions selection={selection} type={trashTypes[entity]} />}
+        {controls.rangeError ? null : loading ? (
           <Loading />
         ) : error ? (
           <div className="panel-error">
@@ -149,20 +149,20 @@ export function Records({
         ) : (
           data && (
             <>
-              {entity === "users" ? (
-                <UserTable
+              {users ? (
+                <UserGrid
                   items={data.items as User[]}
-                  onDetail={setSelected}
+                  selection={tableProps.selection}
                 />
               ) : entity === "analyses" ? (
                 <AnalysisTable
                   items={data.items as Analysis[]}
-                  onDetail={setSelected}
+                  {...tableProps}
                 />
               ) : (
                 <ReportTable
                   items={data.items as Report[]}
-                  onDetail={setSelected}
+                  {...tableProps}
                 />
               )}
               <Pagination
@@ -175,16 +175,7 @@ export function Records({
           )
         )}
       </section>
-      {selected &&
-        (entity === "users" ? (
-          <UserDetail id={selected} onClose={() => setSelected("")} />
-        ) : (
-          <RecordDetail
-            entity={entity}
-            id={selected}
-            onClose={() => setSelected("")}
-          />
-        ))}
+      {selected && entity !== "users" && <RecordDetail entity={entity} id={selected} onClose={() => setSelected("")} />}
     </>
   );
 }

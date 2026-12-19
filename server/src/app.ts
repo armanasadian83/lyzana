@@ -6,6 +6,7 @@ import type { ServerConfig } from './config.js';
 import { ApiError } from './api-error.js';
 import { createAdminRouter } from './admin.js';
 import { createAnalysisRouter } from './analyses.js';
+import { parseDeviceMetadata } from './device.js';
 
 const phonePattern = /^\+989[0-9]{9}$/;
 const otpPattern = /^[0-9]{6}$/;
@@ -86,6 +87,7 @@ export function createApp(pool: Pool, config: ServerConfig) {
     next();
   });
   app.use(cors({ origin: [...config.corsOrigins], methods: ['GET', 'POST', 'PUT', 'PATCH'], allowedHeaders: ['Content-Type', 'Authorization'] }));
+  app.use('/v1/admin/bom', express.json({ limit: '32kb' }));
   app.use(express.json({ limit: '8kb' }));
 
   app.get('/health', async (_req, res) => {
@@ -108,7 +110,8 @@ export function createApp(pool: Pool, config: ServerConfig) {
   });
 
   app.post('/v1/auth/otp/verify', async (req, res) => {
-    const session = await auth.verifyOtp(parsePhone(req.body?.phone), parseCode(req.body?.code));
+    const device = req.body?.device === undefined || req.body.device === null ? null : parseDeviceMetadata(req.body.device);
+    const session = await auth.verifyOtp(parsePhone(req.body?.phone), parseCode(req.body?.code), device);
     if (typeof session === 'string') throw otpErrors[session];
     res.json(session);
   });
@@ -123,6 +126,12 @@ export function createApp(pool: Pool, config: ServerConfig) {
     const account = await auth.updateAccount(parseToken(req), parseDisplayName(req.body?.displayName));
     if (!account) throw unauthorized;
     res.json({ account });
+  });
+
+  app.post('/v1/me/device', async (req, res) => {
+    const updated = await auth.updateDevice(parseToken(req), parseDeviceMetadata(req.body));
+    if (!updated) throw unauthorized;
+    res.status(204).end();
   });
 
   app.post('/v1/auth/logout', async (req, res) => {

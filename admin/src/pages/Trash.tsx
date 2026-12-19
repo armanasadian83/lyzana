@@ -1,11 +1,15 @@
 import { useRef, useState, type FormEvent } from "react";
-import { LoaderCircle, RotateCcw, Trash2 } from "lucide-react";
+import { CalendarDays, Layers, LoaderCircle, RotateCcw, Tag, Trash2, UserRound } from "lucide-react";
 import { ApiError, notifyAdminDataChanged, trashApi } from "../api";
 import { useAuth } from "../auth";
 import { trashTypeLabel } from "../components/TrashAction";
 import { Empty, Loading, Modal, Notice, Pagination, useApi, usePageBounds } from "../components/ui";
-import { date, localPhone } from "../format";
+import { localPhone } from "../format";
 import type { PageData, TrashEntityType, TrashItem } from "../types";
+import {
+  BulkActions, ListDate, ListFilter, ListToolbar, SelectionCell, SelectionHeading,
+  SortHeading, useListControls, usePageSelection,
+} from "../components/ListControls";
 
 const purgeEffects: Record<TrashEntityType, string> = {
   user: "حساب این کاربر و درخواست‌ها، گزارش‌ها و فایل‌های عکس وابسته برای همیشه حذف می‌شوند.",
@@ -58,17 +62,18 @@ function PermanentDelete({ item, onClose, onDeleted }: { item: TrashItem; onClos
 
 function TrashContents({ refresh }: { refresh: number }) {
   const { token, invalidate } = useAuth();
+  const controls = useListControls(15);
   const [type, setType] = useState<TrashEntityType | "">("");
-  const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<TrashItem | null>(null);
   const [pending, setPending] = useState("");
   const [actionError, setActionError] = useState("");
   const [message, setMessage] = useState("");
   const running = useRef(false);
-  const params = new URLSearchParams({ page: String(page), pageSize: "15" });
+  const params = new URLSearchParams(controls.params);
   if (type) params.set("type", type);
   const { data, loading, error, reload } = useApi<PageData<TrashItem>>("/v1/admin/trash?" + params, refresh);
-  usePageBounds(data, page, setPage);
+  usePageBounds(data, controls.page, controls.setPage);
+  const selection = usePageSelection(data?.items ?? [], `${params}|${controls.search}|${controls.from}|${controls.to}`);
 
   async function restore(item: TrashItem) {
     if (running.current) return;
@@ -84,23 +89,28 @@ function TrashContents({ refresh }: { refresh: number }) {
   }
 
   return <div className="trash-page">
-    <div className="page-heading"><div><h1>سطل زباله</h1><p>بازیابی داده‌های کنارگذاشته‌شده یا حذف دائمی آن‌ها</p></div></div>
+    <div className="page-heading"><div className="page-title"><span className="page-title-icon"><Trash2 size={22} strokeWidth={1.7} aria-hidden="true" /></span><div><h1>سطل زباله</h1><p>بازیابی داده‌های کنارگذاشته‌شده یا حذف دائمی آن‌ها</p></div></div></div>
     {message && <Notice success>{message}</Notice>}
     {actionError && <Notice>{actionError}</Notice>}
     <section className="panel records-panel">
-      <div className="table-toolbar">
-        <span className="muted">داده‌ها تا زمان حذف دائمی قابل بازیابی هستند.</span>
-        <div className="filter-controls"><select aria-label="نوع داده در سطل زباله" value={type} onChange={(event) => { setType(event.target.value as TrashEntityType | ""); setPage(1); setActionError(""); setMessage(""); }}>
-          <option value="">همهٔ داده‌ها</option>
-          {Object.entries(trashTypeLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select></div>
-      </div>
-      {loading ? <Loading /> : error ? <div className="panel-error"><Notice>{error}</Notice><button className="button button-outline" onClick={reload}>تلاش دوباره</button></div> : data && <>
-        <div className="table-scroll"><table className="trash-table"><thead><tr><th>عنوان</th><th>نوع داده</th><th>تاریخ انتقال</th><th>انجام‌دهنده</th><th>عملیات</th></tr></thead><tbody>
-          {data.items.map((item) => <tr key={item.id}>
+      <ListToolbar controls={controls} placeholder="جستجو بر اساس عنوان یا انجام‌دهنده" onReset={() => { setType(""); setActionError(""); setMessage(""); }}>
+        <ListFilter label="نوع داده در سطل زباله" value={type} onChange={(value) => { setType(value as TrashEntityType | ""); controls.setPage(1); selection.clear(); setActionError(""); setMessage(""); }} options={[{ value: "", label: "همهٔ داده‌ها" }, ...Object.entries(trashTypeLabel).map(([value, label]) => ({ value, label }))]} />
+      </ListToolbar>
+      {!controls.rangeError && <BulkActions selection={selection} type="restore" />}
+      {!controls.rangeError && (loading ? <Loading /> : error ? <div className="panel-error"><Notice>{error}</Notice><button className="button button-outline" onClick={reload}>تلاش دوباره</button></div> : data && <>
+        <div className="table-scroll" role="region" aria-label="فهرست سطل زباله" tabIndex={0}><table className="trash-table data-table"><caption className="sr-only">فهرست سطل زباله</caption><thead><tr>
+          <SelectionHeading selection={selection} />
+          <SortHeading title="عنوان" sortKey="name" controls={controls} icon={Tag} />
+          <SortHeading title="نوع داده" sortKey="type" controls={controls} icon={Layers} />
+          <SortHeading title="تاریخ انتقال" sortKey="date" controls={controls} icon={CalendarDays} />
+          <SortHeading title="انجام‌دهنده" sortKey="actor" controls={controls} icon={UserRound} />
+          <th>عملیات</th>
+        </tr></thead><tbody>
+          {data.items.map((item) => <tr key={item.id} data-selected={selection.selected.has(item.id) || undefined}>
+            <SelectionCell selection={selection} id={item.id} label={item.label} />
             <td><strong>{item.label}</strong></td>
             <td><span className="trash-type">{trashTypeLabel[item.entityType]}</span></td>
-            <td className="muted">{date(item.deletedAt, true)}</td>
+            <td><ListDate value={item.deletedAt} /></td>
             <td>{item.deletedByName || (item.deletedByPhone ? localPhone(item.deletedByPhone) : "—")}</td>
             <td><div className="row-actions">
               <button type="button" className="button button-outline" disabled={Boolean(pending)} onClick={() => void restore(item)} aria-label={`بازیابی ${item.label}`}>
@@ -110,8 +120,8 @@ function TrashContents({ refresh }: { refresh: number }) {
             </div></td>
           </tr>)}
         </tbody></table>{!data.items.length && <div className="trash-empty"><Empty title={type ? "موردی از این نوع در سطل زباله نیست" : "سطل زباله خالی است"} /></div>}</div>
-        <Pagination page={data.page} total={data.total} pageSize={data.pageSize} onChange={setPage} />
-      </>}
+        <Pagination page={data.page} total={data.total} pageSize={data.pageSize} onChange={controls.setPage} />
+      </>)}
     </section>
     {selected && <PermanentDelete key={selected.id} item={selected} onClose={() => setSelected(null)} onDeleted={() => { setMessage(`${selected.label} برای همیشه حذف شد.`); setSelected(null); }} />}
   </div>;

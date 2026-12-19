@@ -7,6 +7,7 @@ import { AuthService } from './auth.js';
 import { ApiError } from './api-error.js';
 import type { ServerConfig } from './config.js';
 import { inTransaction } from './db.js';
+import { enumFilter, labelSql, listQuery, photoAreas, searchSql } from './admin-list.js';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const areas = { skin: ['front', 'left', 'right', 'forehead'], hair: ['hairline', 'part', 'crown'] };
@@ -28,17 +29,6 @@ function token(req: Request) {
   const value = /^Bearer ([A-Za-z0-9_-]{43})$/i.exec(req.get('Authorization') ?? '')?.[1];
   if (!value) throw new ApiError(401, 'unauthorized', 'برای ادامه وارد حساب کاربری شوید.');
   return value;
-}
-function pageQuery(req: Request) {
-  const page = Number(req.query.page ?? 1);
-  const pageSize = Number(req.query.pageSize ?? 20);
-  if (!Number.isInteger(page) || page < 1 || page > 10000 || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) throw invalid();
-  const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
-  const kind = req.query.type ?? req.query.kind;
-  const status = req.query.status;
-  if (kind && kind !== 'skin' && kind !== 'hair') throw invalid();
-  if (status && status !== 'uploading' && status !== 'completed') throw invalid();
-  return { page, pageSize, q, kind: kind || null, status: status || null };
 }
 function imageType(bytes: Buffer): { type: string; extension: string } | null {
   if (bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return { type: 'image/jpeg', extension: 'jpg' };
@@ -229,14 +219,28 @@ export function createAdminAnalysisRouter(pool: Pool, config: ServerConfig) {
   const mode = config.otp.mode;
   for (const resource of ['analyses', 'reports', 'photos'] as const) {
     router.get('/' + resource, async (req, res) => {
-      const { page, pageSize, q, kind, status } = pageQuery(req);
-      const search = q.replace(/[\\%_]/g, '\\$&');
-      const ownVisibility = resource === 'reports' ? 'AND r.deleted_at IS NULL' : resource === 'photos' ? 'AND p.deleted_at IS NULL' : '';
-      const where = `WHERE u.auth_mode = $1 AND u.deleted_at IS NULL AND a.deleted_at IS NULL ${ownVisibility} AND ($2 = '' OR u.phone ILIKE '%' || $2 || '%' OR COALESCE(u.display_name,'') ILIKE '%' || $2 || '%' OR a.id::text ILIKE '%' || $2 || '%') AND ($3::text IS NULL OR a.kind=$3) AND ($4::text IS NULL OR a.status=$4)`;
-      const select = resource === 'analyses' ? analysisSelect : resource === 'reports' ? reportSelect : photoSelect;
+      const kind = enumFilter(req, 'type', ['skin', 'hair']) ?? enumFilter(req, 'kind', ['skin', 'hair']);
+      const status = enumFilter(req, 'status', ['uploading', 'completed']);
+      const area = resource === 'photos' ? enumFilter(req, 'area', Object.keys(photoAreas)) : null;
       const alias = resource === 'analyses' ? 'a' : resource === 'reports' ? 'r' : 'p';
-      const result = await pool.query(`${select} ${where} ORDER BY ${alias}.created_at DESC, ${alias}.id DESC LIMIT $5 OFFSET $6`, [mode, search, kind, status, pageSize, (page - 1) * pageSize]);
-      const count = await pool.query(`SELECT count(*)::int AS total FROM (${select} ${where}) items`, [mode, search, kind, status]);
+      const kindName = labelSql('a.kind', { skin: 'پوست', hair: 'مو و پوست سر' });
+      const statusName = labelSql('a.status', { uploading: 'دریافت عکس در انتظار عکس', completed: 'تکمیل‌شده' });
+      const sortColumns: Record<string, string> = resource === 'analyses' ? { date: 'a.created_at', name: "COALESCE(NULLIF(u.display_name, ''), u.phone)", type: kindName, status: statusName }
+        : resource === 'reports' ? { date: 'r.created_at', name: "COALESCE(NULLIF(u.display_name, ''), u.phone)", type: kindName, source: 'a.source' }
+          : { date: 'p.created_at', name: "COALESCE(NULLIF(u.display_name, ''), u.phone)", type: kindName, area: labelSql('p.area_id', photoAreas), size: 'p.byte_size' };
+      const { page, pageSize, offset, search, from, to, order } = listQuery(req, sortColumns, `${alias}.id`);
+      const ownVisibility = resource === 'reports' ? 'AND r.deleted_at IS NULL' : resource === 'photos' ? 'AND p.deleted_at IS NULL' : '';
+      const fields = ['u.phone', "replace(u.phone, '+98', '0')", 'u.display_name', 'u.id', 'a.id', `${alias}.id`, 'a.kind', kindName, 'a.status', statusName];
+      if (resource === 'reports') fields.push("r.report->>'summary'", 'a.source', labelSql('a.source', { prototype: 'آزمایشی نمونه' }));
+      if (resource === 'photos') fields.push('p.area_id', labelSql('p.area_id', photoAreas), 'p.content_type', 'p.byte_size');
+      const where = `WHERE u.auth_mode = $1 AND u.deleted_at IS NULL AND a.deleted_at IS NULL ${ownVisibility}
+        AND ${searchSql(fields, 2)} AND ($3::text IS NULL OR a.kind=$3) AND ($4::text IS NULL OR a.status=$4)
+        AND ($5::timestamptz IS NULL OR ${alias}.created_at >= $5) AND ($6::timestamptz IS NULL OR ${alias}.created_at < $6)
+        ${resource === 'photos' ? 'AND ($7::text IS NULL OR p.area_id = $7)' : ''}`;
+      const select = resource === 'analyses' ? analysisSelect : resource === 'reports' ? reportSelect : photoSelect;
+      const values = [mode, search, kind, status, from, to, ...(resource === 'photos' ? [area] : [])];
+      const result = await pool.query(`${select} ${where} ORDER BY ${order} LIMIT $${values.length + 1} OFFSET $${values.length + 2}`, [...values, pageSize, offset]);
+      const count = await pool.query(`SELECT count(*)::int AS total FROM (${select} ${where}) items`, values);
       res.json({ items: result.rows.map((row) => resource === 'photos' ? { ...row, contentUrl: `/v1/admin/photos/${row.id}/content` } : row), total: count.rows[0].total, page, pageSize });
     });
   }

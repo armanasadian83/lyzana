@@ -42,6 +42,13 @@ function renderTrash(role = 'owner') {
     },
     '../auth': { useAuth: () => ({ admin: { id: 'owner-fixture', role }, token: 'fixture-token', invalidate() {} }) },
     '../components/TrashAction': { trashTypeLabel: labels },
+    '../components/ListControls': {
+      ListToolbar: 'list-toolbar', ListFilter: 'list-filter', SortHeading: 'sort-heading', ListDate: 'list-date',
+      SelectionHeading: 'selection-heading', SelectionCell: 'selection-cell', BulkActions: 'bulk-actions',
+      useListControls: () => ({ page: 1, pageSize: 15, search: '', query: '', from: '', to: '', rangeError: false,
+        sort: { key: 'date', direction: 'desc' }, params: new URLSearchParams({ page: '1', pageSize: '15' }), setPage() {} }),
+      usePageSelection: () => ({ ids: [], selected: new Set(), available: [], all: false, some: false, clear() {}, toggle() {} }),
+    },
     '../components/ui': {
       Empty: 'empty', Loading: 'loading', Modal: 'modal', Notice: 'notice', Pagination: 'pagination',
       useApi: () => ({ data: { items: [item], total: 1, page: 1, pageSize: 15 }, loading: false, error: '', reload() {} }),

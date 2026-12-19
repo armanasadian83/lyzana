@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { ImageOff } from "lucide-react";
 import { photoUrl } from "../api";
 import { useAuth } from "../auth";
-import { areaLabel, date, kindLabel, localPhone, number } from "../format";
-import type { Analysis, AnalysisDetail, IssueMetric, Photo, User } from "../types";
-import { AnalysisTable, Person } from "./Tables";
+import { areaLabel, kindLabel, localPhone, number } from "../format";
+import type { AnalysisDetail, IssueMetric, Photo } from "../types";
+import { Person } from "./Tables";
+import { ListDate } from "./ListControls";
 import { Empty, Loading, Modal, Notice, Status, useApi } from "./ui";
 import { TrashAction } from "./TrashAction";
 
@@ -129,8 +130,9 @@ export function RecordDetail({
               </div>
               <div>
                 <dt>تاریخ ثبت</dt>
-                <dd>{data.createdAt ? date(data.createdAt, true) : "—"}</dd>
+                <dd><ListDate value={data.createdAt} /></dd>
               </div>
+              {data.completedAt && <div><dt>تاریخ تکمیل</dt><dd><ListDate value={data.completedAt} /></dd></div>}
               <div>
                 <dt>تعداد عکس</dt>
                 <dd>{number(data.photos.length)}</dd>
@@ -210,71 +212,6 @@ export function RecordDetail({
             ) : (
               <Empty title="عکسی دریافت نشده است" />
             )}
-          </>
-        )
-      )}
-    </Modal>
-  );
-}
-
-export function UserDetail({
-  id,
-  onClose,
-}: {
-  id: string;
-  onClose: () => void;
-}) {
-  const { data, error, loading } = useApi<{ user: User; analyses: Analysis[] }>(
-    "/v1/admin/users/" + id,
-  );
-  const [analysis, setAnalysis] = useState("");
-  if (analysis)
-    return (
-      <RecordDetail
-        entity="analyses"
-        id={analysis}
-        onClose={() => setAnalysis("")}
-      />
-    );
-  return (
-    <Modal title="جزئیات کاربر" onClose={onClose} wide>
-      {loading ? (
-        <Loading />
-      ) : error ? (
-        <Notice>{error}</Notice>
-      ) : (
-        data && (
-          <>
-            <div className="detail-summary">
-              <Person name={data.user.displayName} phone={data.user.phone} />
-              <div className="inline-actions">
-                <span className="muted">عضویت {date(data.user.createdAt)}</span>
-                <TrashAction type="user" id={data.user.id} label={data.user.displayName || localPhone(data.user.phone)} onTrashed={onClose} />
-              </div>
-            </div>
-            <dl className="detail-facts">
-              <div>
-                <dt>شماره موبایل</dt>
-                <dd dir="ltr">{localPhone(data.user.phone)}</dd>
-              </div>
-              <div>
-                <dt>درخواست آنالیز</dt>
-                <dd>{number(data.user.analysisCount)}</dd>
-              </div>
-              <div>
-                <dt>گزارش ثبت‌شده</dt>
-                <dd>{number(data.user.reportCount)}</dd>
-              </div>
-            </dl>
-            <h3 className="section-label">آخرین درخواست‌ها</h3>
-            <AnalysisTable
-              items={data.analyses.map((a) => ({
-                ...a,
-                phone: data.user.phone,
-                displayName: data.user.displayName,
-              }))}
-              onDetail={setAnalysis}
-            />
           </>
         )
       )}

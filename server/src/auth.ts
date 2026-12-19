@@ -3,6 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import type { ServerConfig } from './config.js';
 import { inTransaction } from './db.js';
 import { sendFarazSms } from './sms.js';
+import type { DeviceMetadata } from './device.js';
 
 export type Account = { id: string; phone: string; displayName: string | null };
 
@@ -85,7 +86,7 @@ export class AuthService {
     return challenge;
   }
 
-  async verifyOtp(phone: string, code: string): Promise<Session | OtpError> {
+  async verifyOtp(phone: string, code: string, device: DeviceMetadata | null = null): Promise<Session | OtpError> {
     const mode = this.config.otp.mode;
     return inTransaction(this.pool, async (db) => {
       await lockUserIdentity(db, mode, phone);
@@ -117,8 +118,10 @@ export class AuthService {
         WHERE auth_mode = $1 AND phone = $2
       `, [mode, phone]);
       const user = await db.query<Account>(`
-        INSERT INTO lyzana_users (id, auth_mode, phone) VALUES ($1, $2, $3)
-        ON CONFLICT (auth_mode, phone) DO UPDATE SET phone = EXCLUDED.phone
+        INSERT INTO lyzana_users (id, auth_mode, phone, first_signed_in_at) VALUES ($1, $2, $3, clock_timestamp())
+        ON CONFLICT (auth_mode, phone) DO UPDATE SET
+          phone = EXCLUDED.phone,
+          first_signed_in_at = COALESCE(lyzana_users.first_signed_in_at, EXCLUDED.first_signed_in_at)
         WHERE lyzana_users.deleted_at IS NULL
         RETURNING id, phone, display_name AS "displayName"
       `, [randomUUID(), mode, phone]);
@@ -129,6 +132,11 @@ export class AuthService {
         INSERT INTO lyzana_sessions (token_hash, user_id, expires_at)
         VALUES ($1, $2, clock_timestamp() + interval '30 days') RETURNING expires_at AS "expiresAt"
       `, [tokenHash(token), account.id]);
+      const signedIn = await db.query<{ signedInAt: Date }>(`INSERT INTO lyzana_sign_ins (id, user_id, device)
+        VALUES ($1, $2, $3) RETURNING signed_in_at AS "signedInAt"`, [randomUUID(), account.id, device ? JSON.stringify(device) : null]);
+      if (device) await db.query(`INSERT INTO lyzana_user_devices (user_id, device, observed_at) VALUES ($1, $2, $3)
+        ON CONFLICT (user_id) DO UPDATE SET device = EXCLUDED.device, observed_at = EXCLUDED.observed_at`,
+      [account.id, JSON.stringify(device), signedIn.rows[0].signedInAt]);
       return { account, token, expiresAt: session.rows[0].expiresAt };
     });
   }
@@ -156,5 +164,18 @@ export class AuthService {
       DELETE FROM lyzana_sessions s USING lyzana_users u
       WHERE s.user_id = u.id AND s.token_hash = $1 AND u.auth_mode = $2
     `, [tokenHash(token), this.config.otp.mode]);
+  }
+
+  async updateDevice(token: string, device: DeviceMetadata) {
+    return inTransaction(this.pool, async (db) => {
+      const account = await db.query<{ id: string }>(`SELECT u.id FROM lyzana_users u
+        JOIN lyzana_sessions s ON s.user_id = u.id WHERE s.token_hash = $1 AND u.auth_mode = $2
+        AND u.deleted_at IS NULL AND s.expires_at > clock_timestamp() FOR UPDATE OF u`, [tokenHash(token), this.config.otp.mode]);
+      if (!account.rows[0]) return false;
+      await db.query(`INSERT INTO lyzana_user_devices (user_id, device) VALUES ($1, $2)
+        ON CONFLICT (user_id) DO UPDATE SET device = EXCLUDED.device, observed_at = clock_timestamp()`,
+      [account.rows[0].id, JSON.stringify(device)]);
+      return true;
+    });
   }
 }

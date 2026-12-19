@@ -14,6 +14,9 @@ const phone = '+989123456789';
 const account = { id: 'auth-user-id', phone, displayName: 'نام سرور' };
 const session = { token: 'fixture-server-token', expiresAt: '2099-12-30T00:00:00.000Z' };
 const storageKey = 'lyzana.api-session.v1';
+const nativeDevice = {
+  platform: 'android', appVersion: '0.1.0', appBuild: '5', brand: 'google', modelName: 'Pixel 8', modelNumber: null,
+};
 
 class ApiError extends Error {
   constructor(status, message) {
@@ -24,13 +27,27 @@ class ApiError extends Error {
 
 function renderProvider({
   authApi = {}, apiUrl = 'http://localhost:4000', platform = 'web', web = new Map(), native = new Map(),
-  writeNative,
+  writeNative, getDeviceMetadata = () => undefined,
 } = {}) {
   let hookIndex = 0;
-  let mounted = false;
+  let unmounted = false;
   const hooks = [];
   const effects = [];
-  const cleanups = [];
+  const appListeners = new Set();
+  const appState = {
+    currentState: 'active',
+    addEventListener(_type, listener) {
+      appListeners.add(listener);
+      return { remove() { appListeners.delete(listener); } };
+    },
+  };
+  const changed = (previous, next) => !previous || next.some((part, index) => !Object.is(previous[index], part));
+
+  function memo(compute, dependencies) {
+    const index = hookIndex++;
+    if (changed(hooks[index]?.dependencies, dependencies)) hooks[index] = { dependencies, value: compute() };
+    return hooks[index].value;
+  }
 
   const modules = {
     react: {
@@ -41,14 +58,23 @@ function renderProvider({
         return [hooks[index], (value) => { hooks[index] = value; }];
       },
       useRef(initial) { return hooks[hookIndex++] ??= { current: initial }; },
-      useCallback: (callback) => callback,
-      useMemo: (compute) => compute(),
-      useEffect(effect) {
-        if (!mounted) effects.push(effect);
+      useCallback: (callback, dependencies) => memo(() => callback, dependencies),
+      useMemo: memo,
+      useEffect(effect, dependencies) {
+        const index = hookIndex++;
+        const previous = hooks[index];
+        if (!changed(previous?.dependencies, dependencies)) return;
+        const state = { dependencies, cleanup: previous?.cleanup };
+        hooks[index] = state;
+        effects.push(() => {
+          state.cleanup?.();
+          state.cleanup = effect();
+        });
       },
     },
     'react/jsx-runtime': { jsx(_component, props) { return props; } },
-    'react-native': { Platform: { OS: platform } },
+    'react-native': { AppState: appState, Platform: { OS: platform } },
+    './device-metadata': { getNativeDeviceMetadata: getDeviceMetadata },
     './api': { authApi: { health: async () => ({ testMode: false }), ...authApi }, ApiError, apiUrl },
     './auth-storage': {
       authStorage: {
@@ -75,14 +101,21 @@ function renderProvider({
 
   function read() {
     hookIndex = 0;
-    return exports.AuthProvider({}).value;
+    const value = exports.AuthProvider({}).value;
+    if (!unmounted) for (const effect of effects.splice(0)) effect();
+    return value;
   }
   const initial = read();
-  mounted = true;
-  for (const effect of effects) cleanups.push(effect());
   return {
     initial, read, web, native,
-    unmount() { for (const cleanup of cleanups) cleanup?.(); },
+    changeAppState(state) {
+      appState.currentState = state;
+      for (const listener of appListeners) listener(state);
+    },
+    unmount() {
+      unmounted = true;
+      for (const hook of hooks) hook?.cleanup?.();
+    },
   };
 }
 
@@ -91,6 +124,7 @@ test('server issues the OTP and account is exposed only after opaque native sess
   const methods = [];
   const provider = renderProvider({
     platform: 'android',
+    getDeviceMetadata: () => nativeDevice,
     writeNative: () => new Promise((resolve) => { finishWrite = resolve; }),
     authApi: {
       async health() { return { testMode: false }; },
@@ -98,10 +132,11 @@ test('server issues the OTP and account is exposed only after opaque native sess
         methods.push(['request', value]);
         return { testMode: true };
       },
-      async verifyOtp(value, code) {
-        methods.push(['verify', value, code]);
+      async verifyOtp(value, code, device) {
+        methods.push(['verify', value, code, device]);
         return { ...session, account };
       },
+      async updateDevice(...args) { methods.push(['device-update', ...args]); },
     },
   });
   assert.equal(provider.initial.ready, false);
@@ -120,7 +155,9 @@ test('server issues the OTP and account is exposed only after opaque native sess
   assert.equal(provider.read().account, account);
   assert.deepEqual(JSON.parse(provider.native.get(storageKey)), session);
   assert.equal(provider.web.size, 0);
-  assert.deepEqual(methods, [['request', phone], ['verify', phone, '123456']]);
+  provider.changeAppState('background');
+  provider.changeAppState('active');
+  assert.deepEqual(methods, [['request', phone], ['verify', phone, '123456', nativeDevice]]);
 });
 
 test('server rather than a local code decides verification and unsafe sessions are rejected', async () => {
@@ -237,4 +274,51 @@ test('disabled configuration never restores or verifies a stale local mock accou
   assert.equal(auth.account, null);
   assert.match(await auth.verifyOtp(phone, '123456'), /پیکربندی/);
   assert.ok(web.has(legacyKey));
+});
+
+test('restored native sessions update the device without blocking login, dedupe, and retry after failure', async () => {
+  let currentDevice = nativeDevice;
+  let finishUpdate;
+  const updates = [];
+  const provider = renderProvider({
+    platform: 'android',
+    native: new Map([[storageKey, JSON.stringify(session)]]),
+    getDeviceMetadata: () => currentDevice,
+    authApi: {
+      async me() { return account; },
+      async updateDevice(token, device) {
+        updates.push({ token, device });
+        if (updates.length === 1) await new Promise((_, reject) => { finishUpdate = reject; });
+      },
+    },
+  });
+  await setImmediate();
+  assert.equal(provider.read().ready, true);
+  assert.equal(provider.read().account, account);
+  assert.deepEqual(updates, [{ token: session.token, device: nativeDevice }]);
+
+  function resume() {
+    provider.changeAppState('background');
+    provider.changeAppState('active');
+  }
+  resume();
+  assert.equal(updates.length, 1);
+  finishUpdate(new Error('offline'));
+  await setImmediate();
+  resume();
+  await setImmediate();
+  assert.equal(updates.length, 2);
+  resume();
+  await setImmediate();
+  assert.equal(updates.length, 2);
+
+  currentDevice = { ...nativeDevice, appVersion: '0.2.0' };
+  resume();
+  await setImmediate();
+  assert.deepEqual(updates.at(-1), { token: session.token, device: currentDevice });
+  assert.equal(updates.length, 3);
+
+  provider.unmount();
+  resume();
+  assert.equal(updates.length, 3);
 });

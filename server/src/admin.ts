@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Router, type Request, type Response } from 'express';
+import { Router, type Response } from 'express';
 import type { Pool, PoolClient } from 'pg';
 import { ApiError } from './api-error.js';
 import { AuthService, lockUserIdentity } from './auth.js';
@@ -7,6 +7,9 @@ import type { ServerConfig } from './config.js';
 import { inTransaction } from './db.js';
 import { createAdminAnalysisRouter } from './analyses.js';
 import { createTrashRouter } from './trash.js';
+import { auditActions, entityLabels, enumFilter, labelSql, listQuery, searchSql } from './admin-list.js';
+import { createUserDossierRouter } from './user-dossier.js';
+import { createBomRouter } from './bom.js';
 
 export type AdminRole = 'owner' | 'editor' | 'viewer';
 export type AdminAccount = {
@@ -44,25 +47,6 @@ function parseName(value: unknown) {
   const name = value.trim().replace(/\s+/g, ' ');
   if (name.length > 80 || /[\u0000-\u001F\u007F]/.test(name)) throw invalidInput();
   return name || null;
-}
-
-function pagination(req: Request) {
-  const read = (value: unknown, fallback: number, max: number) => {
-    if (value === undefined) return fallback;
-    if (typeof value !== 'string' || !/^[1-9][0-9]{0,5}$/.test(value)) throw invalidInput();
-    const number = Number(value);
-    if (number > max) throw invalidInput();
-    return number;
-  };
-  const page = read(req.query.page, 1, 100000);
-  const pageSize = read(req.query.pageSize, 20, 100);
-  return { page, pageSize, offset: (page - 1) * pageSize };
-}
-
-function search(req: Request) {
-  if (req.query.q === undefined) return '';
-  if (typeof req.query.q !== 'string' || req.query.q.length > 100) throw invalidInput();
-  return req.query.q.trim().replace(/[\\%_]/g, '\\$&');
 }
 
 export async function writeAdminAudit(
@@ -119,6 +103,8 @@ export function createAdminRouter(pool: Pool, config: ServerConfig) {
   });
 
   router.use(createTrashRouter(pool, config));
+  router.use(createUserDossierRouter(pool, config));
+  router.use(createBomRouter(pool, config));
 
   // Recheck the actor under the membership lock for each write, so concurrent revocation
   // cannot leave a previously authorized request able to change protected records.
@@ -137,6 +123,7 @@ export function createAdminRouter(pool: Pool, config: ServerConfig) {
   router.get('/me', (_req, res) => res.json({ admin: res.locals.admin }));
 
   router.get('/overview', async (_req, res) => {
+    const financeVisible = res.locals.admin.role === 'owner';
     const [counts, series, recentAnalyses, recentActivity] = await Promise.all([
       pool.query(`SELECT
         (SELECT count(*)::int FROM lyzana_users WHERE auth_mode = $1 AND deleted_at IS NULL) AS users,
@@ -164,21 +151,29 @@ export function createAdminRouter(pool: Pool, config: ServerConfig) {
       pool.query(`SELECT e.id, e.action, e.target_id AS "targetId", e.metadata, e.created_at AS "createdAt",
           u.display_name AS "actorName", u.phone AS "actorPhone"
         FROM lyzana_admin_audit e LEFT JOIN lyzana_users u ON u.id = e.actor_user_id AND u.deleted_at IS NULL
-        WHERE e.auth_mode = $1 AND e.deleted_at IS NULL ORDER BY e.created_at DESC, e.id LIMIT 5`, [mode]),
+        WHERE e.auth_mode = $1 AND e.deleted_at IS NULL AND ($2::boolean OR e.action NOT LIKE 'bom.%')
+        ORDER BY e.created_at DESC, e.id LIMIT 5`, [mode, financeVisible]),
     ]);
     res.json({ counts: counts.rows[0], series: series.rows, recentAnalyses: recentAnalyses.rows, recentActivity: recentActivity.rows });
   });
 
   router.get('/users', async (req, res) => {
-    const { page, pageSize, offset } = pagination(req);
-    const q = search(req);
-    const filter = `u.auth_mode = $1 AND u.deleted_at IS NULL AND ($2 = '' OR u.phone ILIKE '%' || $2 || '%' OR u.display_name ILIKE '%' || $2 || '%')`;
+    const dateField = enumFilter(req, 'dateField', ['date', 'firstSignIn']) || 'date';
+    const dateColumn = dateField === 'firstSignIn' ? 'u.first_signed_in_at' : 'u.created_at';
+    const { page, pageSize, offset, search, from, to, order } = listQuery(req, {
+      date: 'u.created_at', firstSignIn: 'u.first_signed_in_at', name: "COALESCE(NULLIF(u.display_name, ''), u.phone)", analyses: '"analysisCount"', reports: '"reportCount"',
+    }, 'u.id');
+    const filter = `u.auth_mode = $1 AND u.deleted_at IS NULL
+      AND ${searchSql(['u.phone', "replace(u.phone, '+98', '0')", 'u.display_name', 'u.id'], 2)}
+      AND ($3::timestamptz IS NULL OR ${dateColumn} >= $3) AND ($4::timestamptz IS NULL OR ${dateColumn} < $4)`;
+    const values = [mode, search, from, to];
     const [items, total] = await Promise.all([
       pool.query(`SELECT u.id, u.phone, u.display_name AS "displayName", u.created_at AS "createdAt",
+          u.first_signed_in_at AS "firstSignedInAt", u.profile_photo_url AS "profilePhotoUrl",
           (SELECT count(*)::int FROM lyzana_analyses a WHERE a.user_id = u.id AND a.deleted_at IS NULL) AS "analysisCount",
           (SELECT count(*)::int FROM lyzana_reports r JOIN lyzana_analyses a ON a.id = r.analysis_id WHERE a.user_id = u.id AND a.deleted_at IS NULL AND r.deleted_at IS NULL) AS "reportCount"
-        FROM lyzana_users u WHERE ${filter} ORDER BY u.created_at DESC, u.id LIMIT $3 OFFSET $4`, [mode, q, pageSize, offset]),
-      pool.query(`SELECT count(*)::int AS count FROM lyzana_users u WHERE ${filter}`, [mode, q]),
+        FROM lyzana_users u WHERE ${filter} ORDER BY ${order} LIMIT $5 OFFSET $6`, [...values, pageSize, offset]),
+      pool.query(`SELECT count(*)::int AS count FROM lyzana_users u WHERE ${filter}`, values),
     ]);
     res.json({ items: items.rows, total: total.rows[0].count, page, pageSize });
   });
@@ -186,6 +181,7 @@ export function createAdminRouter(pool: Pool, config: ServerConfig) {
   router.get('/users/:id', async (req, res) => {
     const id = parseId(req.params.id);
     const result = await pool.query(`SELECT u.id, u.phone, u.display_name AS "displayName", u.created_at AS "createdAt",
+        u.first_signed_in_at AS "firstSignedInAt", u.profile_photo_url AS "profilePhotoUrl",
         (SELECT count(*)::int FROM lyzana_analyses a WHERE a.user_id = u.id AND a.deleted_at IS NULL) AS "analysisCount",
         (SELECT count(*)::int FROM lyzana_reports r JOIN lyzana_analyses a ON a.id = r.analysis_id WHERE a.user_id = u.id AND a.deleted_at IS NULL AND r.deleted_at IS NULL) AS "reportCount"
       FROM lyzana_users u WHERE u.id = $1 AND u.auth_mode = $2 AND u.deleted_at IS NULL`, [id, mode]);
@@ -274,13 +270,22 @@ export function createAdminRouter(pool: Pool, config: ServerConfig) {
   });
 
   router.get('/audit', async (req, res) => {
-    const { page, pageSize, offset } = pagination(req);
+    const action = enumFilter(req, 'action', Object.keys(auditActions));
+    const actionName = labelSql('e.action', auditActions);
+    const { page, pageSize, offset, search, from, to, order } = listQuery(req, {
+      date: 'e.created_at', action: actionName, name: "COALESCE(NULLIF(u.display_name, ''), u.phone)",
+    }, 'e.id');
+    const joined = 'FROM lyzana_admin_audit e LEFT JOIN lyzana_users u ON u.id = e.actor_user_id AND u.deleted_at IS NULL';
+    const where = `WHERE e.auth_mode = $1 AND e.deleted_at IS NULL
+      AND ${searchSql(['u.display_name', 'u.phone', "replace(u.phone, '+98', '0')", 'e.action', actionName, 'e.id', 'e.target_id', 'e.metadata', labelSql("e.metadata->>'entityType'", entityLabels)], 2)}
+      AND ($3::timestamptz IS NULL OR e.created_at >= $3) AND ($4::timestamptz IS NULL OR e.created_at < $4)
+      AND ($5::text IS NULL OR e.action = $5) AND ($6::boolean OR e.action NOT LIKE 'bom.%')`;
+    const values = [mode, search, from, to, action, res.locals.admin.role === 'owner'];
     const [items, total] = await Promise.all([
       pool.query(`SELECT e.id, e.action, e.target_id AS "targetId", e.metadata, e.created_at AS "createdAt",
           u.display_name AS "actorName", u.phone AS "actorPhone"
-        FROM lyzana_admin_audit e LEFT JOIN lyzana_users u ON u.id = e.actor_user_id AND u.deleted_at IS NULL
-        WHERE e.auth_mode = $1 AND e.deleted_at IS NULL ORDER BY e.created_at DESC, e.id LIMIT $2 OFFSET $3`, [mode, pageSize, offset]),
-      pool.query('SELECT count(*)::int AS count FROM lyzana_admin_audit WHERE auth_mode = $1 AND deleted_at IS NULL', [mode]),
+        ${joined} ${where} ORDER BY ${order} LIMIT $7 OFFSET $8`, [...values, pageSize, offset]),
+      pool.query(`SELECT count(*)::int AS count ${joined} ${where}`, values),
     ]);
     res.json({ items: items.rows, total: total.rows[0].count, page, pageSize });
   });

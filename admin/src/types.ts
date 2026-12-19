@@ -12,6 +12,9 @@ export type User = {
   phone: string;
   displayName: string | null;
   createdAt: string;
+  firstSignedInAt?: string | null;
+  lastSignedInAt?: string | null;
+  profilePhotoUrl?: string | null;
   analysisCount: number;
   reportCount: number;
 };
@@ -92,6 +95,7 @@ export type Settings = {
   appName: string;
   supportPhone: string;
   newAnalysesEnabled: boolean;
+  updatedAt?: string;
 };
 export type Overview = {
   counts: {
@@ -135,4 +139,5 @@ export type Section =
   | "photos"
   | "settings"
   | "audit"
-  | "trash";
+  | "trash"
+  | "bom";

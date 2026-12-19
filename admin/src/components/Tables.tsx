@@ -1,177 +1,76 @@
-import { UserRound } from "lucide-react";
-import { date, kindLabel, localPhone, number } from "../format";
-import type { Analysis, Report, User } from "../types";
-import { DetailButton, Empty, Status } from "./ui";
+import { Activity, CalendarDays, FileChartColumn, ScanFace, Sparkles, UserRound, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { kindLabel, localPhone } from "../format";
+import type { Analysis, Report, TrashEntityType } from "../types";
+import { ListDate, SelectionCell, SelectionHeading, SortHeading, type useListControls, type usePageSelection } from "./ListControls";
 import { TrashAction } from "./TrashAction";
+import { DetailButton, Empty, Status } from "./ui";
 
-export function Person({
-  name,
-  phone,
-}: {
-  name: string | null | undefined;
-  phone: string | undefined;
-}) {
-  return (
-    <div className="person">
-      <span className="person-icon">
-        <UserRound size={17} strokeWidth={1.6} />
-      </span>
-      <div>
-        <strong>{name || "کاربر لیزانا"}</strong>
-        {phone && (
-          <span className="phone-number" dir="ltr">
-            {localPhone(phone)}
-          </span>
-        )}
-      </div>
-    </div>
-  );
+export function Person({ name, phone }: { name: string | null | undefined; phone: string | undefined }) {
+  return <div className="person">
+    <span className="person-icon"><UserRound size={17} strokeWidth={1.6} aria-hidden="true" /></span>
+    <div><strong>{name || "کاربر لیزانا"}</strong>{phone && <span className="phone-number" dir="ltr">{localPhone(phone)}</span>}</div>
+  </div>;
 }
 
-export function AnalysisTable({
-  items,
-  onDetail,
-}: {
-  items: Analysis[];
+type Entry = Analysis | Report;
+type TableProps<T extends Entry> = {
+  items: T[];
   onDetail: (id: string) => void;
-}) {
-  return (
-    <div className="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>کاربر</th>
-            <th>نوع آنالیز</th>
-            <th>تاریخ ثبت</th>
-            <th>وضعیت</th>
-            <th>
-              <span className="sr-only">جزئیات</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item) => (
-            <tr key={item.id}>
-              <td>
-                <Person name={item.displayName} phone={item.phone} />
-              </td>
-              <td>{kindLabel(item.kind)}</td>
-              <td className="muted">{date(item.createdAt, true)}</td>
-              <td>
-                <Status value={item.status} />
-              </td>
-              <td>
-                <div className="row-actions">
-                  <DetailButton onClick={() => onDetail(item.id)} />
-                  <TrashAction type="analysis" id={item.id} label={`${kindLabel(item.kind)} · ${localPhone(item.phone)}`} />
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {!items.length && <Empty title="هنوز درخواستی ثبت نشده است" />}
-    </div>
-  );
+  controls?: ReturnType<typeof useListControls>;
+  selection?: ReturnType<typeof usePageSelection>;
+};
+type Column<T> = { title: string; key: string; icon: LucideIcon; render: (item: T) => ReactNode };
+
+const typeBadge = (kind: Analysis["kind"]) => {
+  const Icon = kind === "skin" ? ScanFace : Sparkles;
+  return <span className="list-chip"><Icon size={15} strokeWidth={1.75} aria-hidden="true" />{kindLabel(kind)}</span>;
+};
+
+function RecordsTable<T extends Entry>({ items, onDetail, controls, selection, entity, caption, empty, columns }:
+  TableProps<T> & { entity: TrashEntityType; caption: string; empty: string; columns: Column<T>[] }) {
+  return <div className="table-scroll" role="region" aria-label={caption} tabIndex={0}>
+    <table className="data-table">
+      <caption className="sr-only">{caption}</caption>
+      <thead><tr>
+        {selection && <SelectionHeading selection={selection} />}
+        <SortHeading title="کاربر" sortKey="name" icon={UserRound} controls={controls} />
+        {columns.map(({ title, key, icon }) => <SortHeading key={key} title={title} sortKey={key} icon={icon} controls={controls} />)}
+        <th scope="col">عملیات</th>
+      </tr></thead>
+      <tbody>{items.map((item) => {
+        const label = item.displayName || localPhone(item.phone);
+        return <tr key={item.id} data-selected={selection?.selected.has(item.id) || undefined}>
+          {selection && <SelectionCell selection={selection} id={item.id} label={label} />}
+          <th className="row-title" scope="row"><Person name={item.displayName} phone={item.phone} /></th>
+          {columns.map(({ key, render }) => <td key={key}>{render(item)}</td>)}
+          <td><div className="row-actions">
+            <DetailButton onClick={() => onDetail(item.id)} label={`جزئیات ${label}`} />
+            <TrashAction type={entity} id={item.id} label={label} />
+          </div></td>
+        </tr>;
+      })}</tbody>
+    </table>
+    {!items.length && <Empty title={empty} description={controls ? "جستجو یا فیلترها را تغییر دهید." : undefined} />}
+  </div>;
 }
 
-export function UserTable({
-  items,
-  onDetail,
-}: {
-  items: User[];
-  onDetail: (id: string) => void;
-}) {
-  return (
-    <div className="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>کاربر</th>
-            <th>تاریخ عضویت</th>
-            <th>آنالیزها</th>
-            <th>گزارشات</th>
-            <th>
-              <span className="sr-only">جزئیات</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((user) => (
-            <tr key={user.id}>
-              <td>
-                <Person name={user.displayName} phone={user.phone} />
-              </td>
-              <td className="muted">{date(user.createdAt, true)}</td>
-              <td>{number(user.analysisCount)}</td>
-              <td>{number(user.reportCount)}</td>
-              <td>
-                <div className="row-actions">
-                  <DetailButton onClick={() => onDetail(user.id)} />
-                  <TrashAction type="user" id={user.id} label={user.displayName || localPhone(user.phone)} />
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {!items.length && (
-        <Empty
-          title="کاربری پیدا نشد"
-          description="نام یا شماره موبایل دیگری را جستجو کنید."
-        />
-      )}
-    </div>
-  );
+const analysisColumns: Column<Analysis>[] = [
+  { title: "نوع آنالیز", key: "type", icon: ScanFace, render: (item) => typeBadge(item.kind) },
+  { title: "تاریخ ثبت", key: "date", icon: CalendarDays, render: (item) => <ListDate value={item.createdAt} /> },
+  { title: "وضعیت", key: "status", icon: Activity, render: (item) => <Status value={item.status} /> },
+];
+
+const reportColumns: Column<Report>[] = [
+  { title: "نوع گزارش", key: "type", icon: ScanFace, render: (item) => typeBadge(item.kind) },
+  { title: "تاریخ گزارش", key: "date", icon: CalendarDays, render: (item) => <ListDate value={item.createdAt} /> },
+  { title: "محتوا", key: "source", icon: FileChartColumn, render: (item) => <span className="prototype-label">{item.source === "prototype" ? "گزارش آزمایشی" : item.source}</span> },
+];
+
+export function AnalysisTable(props: TableProps<Analysis>) {
+  return <RecordsTable {...props} columns={analysisColumns} entity="analysis" caption="درخواست‌های آنالیز" empty="درخواستی پیدا نشد" />;
 }
 
-export function ReportTable({
-  items,
-  onDetail,
-}: {
-  items: Report[];
-  onDetail: (id: string) => void;
-}) {
-  return (
-    <div className="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>کاربر</th>
-            <th>نوع گزارش</th>
-            <th>تاریخ گزارش</th>
-            <th>محتوا</th>
-            <th>
-              <span className="sr-only">جزئیات</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((report) => (
-            <tr key={report.id}>
-              <td>
-                <Person name={report.displayName} phone={report.phone} />
-              </td>
-              <td>{kindLabel(report.kind)}</td>
-              <td className="muted">{date(report.createdAt, true)}</td>
-              <td>
-                <span className="prototype-label">
-                  {report.source === "prototype"
-                    ? "گزارش آزمایشی"
-                    : report.source}
-                </span>
-              </td>
-              <td>
-                <div className="row-actions">
-                  <DetailButton onClick={() => onDetail(report.id)} />
-                  <TrashAction type="report" id={report.id} label={`${kindLabel(report.kind)} · ${localPhone(report.phone)}`} />
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {!items.length && <Empty title="هنوز گزارشی ثبت نشده است" />}
-    </div>
-  );
+export function ReportTable(props: TableProps<Report>) {
+  return <RecordsTable {...props} columns={reportColumns} entity="report" caption="گزارشات" empty="گزارشی پیدا نشد" />;
 }

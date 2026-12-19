@@ -146,3 +146,37 @@ test('malformed report metric responses fail validation instead of fabricating c
     await assert.rejects(analysesApi.list('existing-token'), { code: 'invalid_response' });
   }
 });
+
+test('native verification and device update send only the metadata allowlist, and web never sends it', async () => {
+  const device = {
+    platform: 'ios', appVersion: '0.1.0', appBuild: '3', brand: 'Apple', modelName: 'iPhone 15',
+    modelNumber: 'iPhone15,4',
+  };
+  const extra = { ...device, serial: 'private', ip: 'private', deviceName: 'private', imei: 'private' };
+  const calls = [];
+  const fetch = async (url, init) => {
+    const target = new URL(url).pathname;
+    calls.push({ target, init, body: JSON.parse(init.body) });
+    return target.endsWith('verify')
+      ? Response.json({ token: 'opaque-token', expiresAt, account })
+      : new Response(null, { status: 204 });
+  };
+
+  const native = loadApi({ platform: 'ios', fetch }).authApi;
+  await native.verifyOtp(phone, '123456', extra);
+  await native.updateDevice('opaque-token', extra);
+  assert.deepEqual(calls.map(({ target, body }) => [target, body]), [
+    ['/v1/auth/otp/verify', { phone, code: '123456', device }],
+    ['/v1/me/device', device],
+  ]);
+  assert.equal(calls[1].init.method, 'POST');
+  assert.equal(calls[1].init.headers.Authorization, 'Bearer opaque-token');
+
+  calls.length = 0;
+  const web = loadApi({ platform: 'web', fetch }).authApi;
+  await web.verifyOtp(phone, '123456', extra);
+  await web.updateDevice('opaque-token', extra);
+  assert.deepEqual(calls.map(({ target, body }) => [target, body]), [
+    ['/v1/auth/otp/verify', { phone, code: '123456' }],
+  ]);
+});

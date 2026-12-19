@@ -6,6 +6,7 @@ import {
   type PropsWithChildren,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   AlertCircle,
   ArrowLeft,
@@ -147,6 +148,7 @@ export function SearchBox({
         type="search"
         aria-label={placeholder}
         placeholder={placeholder}
+        maxLength={100}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -168,7 +170,7 @@ export function Pagination({
   const pages = Math.max(1, Math.ceil(total / pageSize));
   return (
     <div className="pagination">
-      <span>
+      <span role="status">
         {total
           ? `${number((page - 1) * pageSize + 1)} تا ${number(Math.min(page * pageSize, total))} از ${number(total)} مورد`
           : "۰ مورد"}
@@ -198,9 +200,9 @@ export function Pagination({
   );
 }
 
-export function DetailButton({ onClick }: { onClick: () => void }) {
+export function DetailButton({ onClick, label }: { onClick: () => void; label?: string }) {
   return (
-    <button className="text-button" onClick={onClick}>
+    <button className="text-button detail-button" type="button" aria-label={label} onClick={onClick}>
       جزئیات
       <ArrowLeft size={15} />
     </button>
@@ -225,7 +227,7 @@ export function Modal({
     document.body.style.overflow = "hidden";
     const dialog = ref.current!;
     modalStack.push(dialog);
-    dialog.querySelector<HTMLButtonElement>("button")?.focus();
+    (dialog.querySelector<HTMLElement>("[data-dialog-initial-focus]") ?? dialog.querySelector("button"))?.focus();
     function onKey(e: KeyboardEvent) {
       if (modalStack.at(-1) !== dialog) return;
       if (e.key === "Escape") closeRef.current();
@@ -255,7 +257,7 @@ export function Modal({
       previous?.focus();
     };
   }, []);
-  return (
+  return createPortal(
     <div
       className="modal-backdrop"
       onClick={(e) => {
@@ -277,7 +279,7 @@ export function Modal({
         </div>
         <div className="modal-body">{children}</div>
       </div>
-    </div>
+    </div>, document.body,
   );
 }
 

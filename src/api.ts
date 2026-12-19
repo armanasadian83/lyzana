@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { formatDate, isReportContentValid, type AnalysisKind, type Report } from './data';
+import type { NativeDeviceMetadata } from './device-metadata';
 
 export type ApiAccount = {
   id: string;
@@ -110,6 +111,12 @@ async function request(path: string, { method = 'GET', token, body }: RequestOpt
   }
 }
 
+function nativeDevicePayload(device?: NativeDeviceMetadata) {
+  if (!device || (Platform.OS !== 'ios' && Platform.OS !== 'android') || device.platform !== Platform.OS) return undefined;
+  const { platform, appVersion, appBuild, brand, modelName, modelNumber } = device;
+  return { platform, appVersion, appBuild, brand, modelName, modelNumber };
+}
+
 export const authApi = {
   async health() {
     const payload = object(await request('/health'));
@@ -123,8 +130,12 @@ export const authApi = {
     return { testMode: payload.testMode, resendAt: readDate(payload.resendAt), expiresAt: readDate(payload.expiresAt) };
   },
 
-  async verifyOtp(phone: string, code: string) {
-    const payload = object(await request('/v1/auth/otp/verify', { method: 'POST', body: { phone, code } }));
+  async verifyOtp(phone: string, code: string, device?: NativeDeviceMetadata) {
+    const metadata = nativeDevicePayload(device);
+    const payload = object(await request('/v1/auth/otp/verify', {
+      method: 'POST',
+      body: { phone, code, ...(metadata ? { device: metadata } : {}) },
+    }));
     if (!payload || typeof payload.token !== 'string' || !payload.token || /\s/.test(payload.token)) throw invalidResponse();
     return { token: payload.token, expiresAt: readDate(payload.expiresAt), account: readAccount(payload.account) };
   },
@@ -132,6 +143,11 @@ export const authApi = {
   async me(token: string) {
     const payload = object(await request('/v1/me', { token }));
     return readAccount(payload?.account);
+  },
+
+  async updateDevice(token: string, device: NativeDeviceMetadata) {
+    const body = nativeDevicePayload(device);
+    if (body) await request('/v1/me/device', { method: 'POST', token, body });
   },
 
   async setDisplayName(token: string, displayName: string) {

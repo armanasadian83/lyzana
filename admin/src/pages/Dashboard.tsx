@@ -1,12 +1,13 @@
-import { ArrowLeft, CheckCircle2, ClipboardList, Clock3, FileChartColumn, Image, Users } from "lucide-react";
+import { Activity, ArrowLeft, CheckCircle2, ClipboardList, Clock3, FileChartColumn, Image, LayoutDashboard, Users } from "lucide-react";
 import { useState } from "react";
 import { ActivityChart } from "../components/ActivityChart";
 import { RecordDetail } from "../components/Details";
+import { ListDate } from "../components/ListControls";
 import { RequestChart } from "../components/RequestChart";
 import { navigate } from "../components/Shell";
 import { AnalysisTable } from "../components/Tables";
 import { Empty, Loading, Notice, Panel, useApi } from "../components/ui";
-import { actionLabel, date, number } from "../format";
+import { actionLabel, number } from "../format";
 import type { Overview } from "../types";
 import { useAuth } from "../auth";
 
@@ -20,10 +21,8 @@ export function Dashboard({ refresh }: { refresh: number }) {
   return (
     <>
       <div className="page-heading">
-        <div>
-          <h1>داشبورد</h1>
-          <p>نمای کلی فعالیت‌های لیزانا</p>
-        </div>
+        <div className="page-title"><span className="page-title-icon"><LayoutDashboard size={22} strokeWidth={1.7} aria-hidden="true" /></span>
+          <div><h1>داشبورد</h1><p>نمای کلی فعالیت‌های لیزانا</p></div></div>
       </div>
       {loading ? (
         <Loading />
@@ -46,8 +45,8 @@ export function Dashboard({ refresh }: { refresh: number }) {
               {([
                 { id: 'users', title: 'کاربران', icon: Users },
                 { id: 'analyses', title: 'درخواست‌های آنالیز', icon: ClipboardList },
-              ] as const).map(({ id, title, icon: Icon }) => <button key={id} className="metric-card" onClick={() => navigate(id)}>
-                <span className="metric-heading"><span>{title}</span><Icon size={20} strokeWidth={1.6} /></span>
+              ] as const).map(({ id, title, icon: Icon }) => <button key={id} type="button" className="metric-card glass-hover" onClick={() => navigate(id)}>
+                <span className="metric-heading"><span>{title}</span><span className="metric-icon"><Icon size={18} strokeWidth={1.6} aria-hidden="true" /></span></span>
                 <strong>{number(data.counts[id])}</strong>
               </button>)}
             </div>
@@ -60,8 +59,8 @@ export function Dashboard({ refresh }: { refresh: number }) {
                   { id: "pendingAnalyses", title: "در انتظار عکس", path: 'analyses', icon: Clock3 },
                 ] as const
               ).map((stat) => (
-                <button key={stat.id} className="metric-card" onClick={() => navigate(stat.path)}>
-                  <span className="metric-heading"><span>{stat.title}</span><span className="metric-icon"><stat.icon size={18} strokeWidth={1.6} /></span></span>
+                <button key={stat.id} type="button" className="metric-card glass-hover" onClick={() => navigate(stat.path)}>
+                  <span className="metric-heading"><span>{stat.title}</span><span className="metric-icon"><stat.icon size={18} strokeWidth={1.6} aria-hidden="true" /></span></span>
                   <strong>{number(data.counts[stat.id])}</strong>
                 </button>
               ))}
@@ -98,9 +97,9 @@ export function Dashboard({ refresh }: { refresh: number }) {
               {data.recentActivity.length ? (
                 data.recentActivity.slice(0, 3).map((event) => (
                   <div className="event-row" key={event.id}>
-                    <i />
+                    <Activity size={17} aria-hidden="true" />
                     <strong>{actionLabel[event.action] || event.action}</strong>
-                    <time>{date(event.createdAt, true)}</time>
+                    <ListDate value={event.createdAt} />
                   </div>
                 ))
               ) : (

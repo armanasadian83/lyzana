@@ -7,6 +7,7 @@ import { ApiError } from './api-error.js';
 import { lockUserIdentity } from './auth.js';
 import type { ServerConfig } from './config.js';
 import { inTransaction } from './db.js';
+import { entityLabels, enumFilter, labelSql, listQuery, searchSql } from './admin-list.js';
 
 const entityTypes = ['user', 'admin', 'analysis', 'report', 'photo', 'audit'] as const;
 type EntityType = typeof entityTypes[number];
@@ -37,13 +38,6 @@ function parseType(value: unknown): EntityType {
   if (typeof value !== 'string' || !entityTypes.includes(value as EntityType)) throw invalid();
   return value as EntityType;
 }
-function pagination(req: Request) {
-  const page = Number(req.query.page ?? 1);
-  const pageSize = Number(req.query.pageSize ?? 20);
-  if (!Number.isInteger(page) || page < 1 || page > 10000 || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) throw invalid();
-  return { page, pageSize, offset: (page - 1) * pageSize };
-}
-
 // Every SQL identifier below comes from a closed, server-owned map.
 async function readEntity(db: PoolClient, type: EntityType, id: string, mode: string): Promise<Entity | undefined> {
   let query: string;
@@ -179,13 +173,18 @@ export function createTrashRouter(pool: Pool, config: ServerConfig) {
   }
 
   router.get('/trash', async (req, res) => {
-    const { page, pageSize, offset } = pagination(req);
-    const type = req.query.type === undefined || req.query.type === '' ? null : parseType(req.query.type);
+    const type = enumFilter(req, 'type', entityTypes);
+    const { page, pageSize, offset, search, from, to, order } = listQuery(req, {
+      date: 't.deleted_at', name: 't.label', type: labelSql('t.entity_type', entityLabels), actor: "COALESCE(NULLIF(u.display_name, ''), u.phone)",
+    }, 't.id');
+    const joined = 'FROM lyzana_trash t LEFT JOIN lyzana_users u ON u.id = t.deleted_by';
+    const where = `WHERE t.auth_mode = $1 AND ($2::text IS NULL OR t.entity_type = $2)
+      AND ${searchSql(['t.label', "replace(t.label, '+98', '0')", 't.entity_type', labelSql('t.entity_type', entityLabels), 't.entity_id', 't.id', 't.metadata', 'u.display_name', 'u.phone', "replace(u.phone, '+98', '0')"], 3)}
+      AND ($4::timestamptz IS NULL OR t.deleted_at >= $4) AND ($5::timestamptz IS NULL OR t.deleted_at < $5)`;
+    const values = [mode, type, search, from, to];
     const [items, total] = await Promise.all([
-      pool.query(`SELECT ${trashColumns} FROM lyzana_trash t LEFT JOIN lyzana_users u ON u.id = t.deleted_by
-        WHERE t.auth_mode = $1 AND ($2::text IS NULL OR t.entity_type = $2)
-        ORDER BY t.deleted_at DESC, t.id LIMIT $3 OFFSET $4`, [mode, type, pageSize, offset]),
-      pool.query('SELECT count(*)::int AS count FROM lyzana_trash WHERE auth_mode = $1 AND ($2::text IS NULL OR entity_type = $2)', [mode, type]),
+      pool.query(`SELECT ${trashColumns} ${joined} ${where} ORDER BY ${order} LIMIT $6 OFFSET $7`, [...values, pageSize, offset]),
+      pool.query(`SELECT count(*)::int AS count ${joined} ${where}`, values),
     ]);
     res.json({ items: items.rows, total: total.rows[0].count, page, pageSize });
   });

@@ -53,4 +53,10 @@ export const actionLabel: Record<string, string> = {
   "trash.moved": "داده به سطل زباله منتقل شد",
   "trash.restored": "داده از سطل زباله بازیابی شد",
   "trash.purged": "داده برای همیشه حذف شد",
+  "bom.entry_created": "تراکنش مالی ثبت شد",
+  "bom.entry_updated": "تراکنش مالی ویرایش شد",
+  "bom.entry_voided": "تراکنش مالی باطل شد",
+  "bom.entry_restored": "تراکنش مالی بازیابی شد",
+  "bom.google_updated": "تنظیمات Google Play تغییر کرد",
+  "bom.api_imported": "هزینهٔ فراخوانی OpenRouter دریافت شد",
 };

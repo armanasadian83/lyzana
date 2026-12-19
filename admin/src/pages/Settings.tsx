@@ -1,7 +1,8 @@
-import { Check, Save, ShieldCheck } from "lucide-react";
+import { Check, Save, Settings2, ShieldCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { request } from "../api";
 import { useAuth } from "../auth";
+import { ListDate } from "../components/ListControls";
 import { Loading, Notice, useApi } from "../components/ui";
 import { localPhone, phone } from "../format";
 import type { Settings as AppSettings } from "../types";
@@ -63,10 +64,8 @@ export function Settings({ refresh }: { refresh: number }) {
   return (
     <>
       <div className="page-heading">
-        <div>
-          <h1>مدیریت برنامه</h1>
-          <p>تنظیمات عمومی و دریافت درخواست‌های جدید</p>
-        </div>
+        <div className="page-title"><span className="page-title-icon"><Settings2 size={22} strokeWidth={1.7} aria-hidden="true" /></span>
+          <div><h1>مدیریت برنامه</h1><p>تنظیمات عمومی و دریافت درخواست‌های جدید</p></div></div>
       </div>
       {loading ? (
         <Loading />
@@ -83,6 +82,7 @@ export function Settings({ refresh }: { refresh: number }) {
             <section className="panel settings-form">
               <div className="panel-heading">
                 <h2>تنظیمات عمومی</h2>
+                {data.settings.updatedAt && <span className="settings-updated">آخرین بروزرسانی <ListDate value={data.settings.updatedAt} /></span>}
               </div>
               <div className="form-stack">
                 <label className="field">

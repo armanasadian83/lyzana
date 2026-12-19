@@ -1,9 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { apiUrl, ApiError, authApi, type ApiAccount } from './api';
 import { authStorage } from './auth-storage';
+import { getNativeDeviceMetadata } from './device-metadata';
 
 type Session = { token: string; expiresAt: string };
+type DeviceReading = { session: Session; fingerprint: string };
 type AuthContextValue = {
   ready: boolean;
   configured: boolean;
@@ -63,6 +65,29 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const currentSession = useRef<Session | null>(null);
   const activeMount = useRef<symbol | null>(null);
   const activeOperation = useRef<symbol | null>(null);
+  const updatedDevice = useRef<DeviceReading | null>(null);
+  const updatingDevice = useRef<DeviceReading | null>(null);
+
+  const updateDevice = useCallback((session: Session) => {
+    const mount = activeMount.current;
+    if (!mount || currentSession.current !== session || isExpired(session.expiresAt)) return;
+    if (updatingDevice.current?.session === session) return;
+
+    const device = getNativeDeviceMetadata();
+    if (!device) return;
+    const fingerprint = JSON.stringify(device);
+    if (updatedDevice.current?.session === session && updatedDevice.current.fingerprint === fingerprint) return;
+
+    const reading = { session, fingerprint };
+    updatingDevice.current = reading;
+    void authApi.updateDevice(session.token, device).then(() => {
+      if (activeMount.current === mount && currentSession.current === session) updatedDevice.current = reading;
+    }).catch(() => {
+      // Device metadata can retry on a subsequent foreground entry.
+    }).finally(() => {
+      if (updatingDevice.current === reading) updatingDevice.current = null;
+    });
+  }, []);
 
   useEffect(() => {
     const mount = Symbol();
@@ -81,7 +106,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
       currentSession.current = saved;
       try {
         const restored = await authApi.me(saved.token);
-        if (isActive() && currentSession.current === saved) setAccount(restored);
+        if (isActive() && currentSession.current === saved) {
+          setAccount(restored);
+          updateDevice(saved);
+        }
       } catch (error) {
         if (isActive() && currentSession.current === saved && unauthorized(error)) {
           currentSession.current = null;
@@ -103,8 +131,23 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return () => {
       activeMount.current = null;
       activeOperation.current = null;
+      updatedDevice.current = null;
+      updatingDevice.current = null;
     };
-  }, []);
+  }, [updateDevice]);
+
+  const signedIn = account !== null;
+  useEffect(() => {
+    if (!signedIn || (Platform.OS !== 'ios' && Platform.OS !== 'android')) return;
+    let previousState = AppState.currentState;
+    const subscription = AppState.addEventListener('change', (state) => {
+      const resumed = state === 'active' && previousState !== 'active';
+      previousState = state;
+      const session = currentSession.current;
+      if (resumed && session) updateDevice(session);
+    });
+    return () => subscription.remove();
+  }, [signedIn, updateDevice]);
 
   const runOperation = useCallback(async (operation: (isActive: ActiveCheck) => Promise<string | null>, fallback: string) => {
     if (!configured) return unavailable;
@@ -125,6 +168,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const forgetSession = useCallback(async (session: Session, isActive: ActiveCheck) => {
     if (!isActive() || currentSession.current !== session) return false;
     currentSession.current = null;
+    if (updatedDevice.current?.session === session) updatedDevice.current = null;
+    if (updatingDevice.current?.session === session) updatingDevice.current = null;
     setAccount(null);
     try {
       await sessionStorage.removeItem(storageKey);
@@ -149,7 +194,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
     const invalidSession = 'نشست ورود معتبر نبود. دوباره کد بگیرید.';
     return runOperation(async (isActive) => {
-      const verified = await authApi.verifyOtp(e164, code);
+      const device = getNativeDeviceMetadata();
+      const verified = device
+        ? await authApi.verifyOtp(e164, code, device)
+        : await authApi.verifyOtp(e164, code);
       if (!isActive()) return busy;
       if (verified.account.phone !== e164 || isExpired(verified.expiresAt)) return invalidSession;
       const session = { token: verified.token, expiresAt: verified.expiresAt };
@@ -161,6 +209,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       }
       if (!isActive()) return busy;
       currentSession.current = session;
+      if (device) updatedDevice.current = { session, fingerprint: JSON.stringify(device) };
       setAccount(verified.account);
       return null;
     }, 'تأیید کد انجام نشد. دوباره تلاش کنید.');
