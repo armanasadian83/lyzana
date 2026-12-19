@@ -5,6 +5,9 @@ web-build/
 expo-env.d.ts
 *.tsbuildinfo
 npm-debug.log*
-.env.local
+.env
+.env.*
+!.env.example
+server/coverage/
 .DS_Store
 Thumbs.db

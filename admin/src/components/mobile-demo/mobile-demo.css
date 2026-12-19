@@ -1,0 +1,351 @@
+.mobile-demo-panel.mobile-demo-phone {
+  --demo-panel-height: min(582px, max(200px, calc(100dvh - 140px)), calc(100dvh - 24px));
+  position: fixed;
+  top: clamp(12px, calc(100dvh - var(--demo-panel-height) - 12px), 134px);
+  right: 16px;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  width: min(286px, calc(100% - 24px));
+  height: auto;
+  aspect-ratio: 1 / 2.035;
+  max-height: var(--demo-panel-height);
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid #332a32;
+  border-radius: 36px;
+  background: linear-gradient(145deg, #76646d 0%, #272229 16%, #1c1820 45%, #51424e 77%, #28232c 100%);
+  box-shadow: inset 0 0 0 2px #e6b9ce40, 0 15px 26px #5d304343, 0 2px 6px #33142135;
+}
+
+.mobile-demo-panel[hidden] {
+  display: none !important;
+}
+
+.mobile-demo-panel.mobile-demo-phone.is-expanded {
+  --demo-panel-height: min(758px, max(200px, calc(100dvh - 24px)), calc(100dvh - 24px));
+  top: 12px;
+  width: min(372px, calc(100% - 24px));
+}
+
+.mobile-demo-panel.is-dragging,
+.mobile-demo-panel.is-dragging * {
+  user-select: none;
+}
+
+.mobile-demo-panel.is-dragging .mobile-demo-system,
+.mobile-demo-panel.is-dragging .mobile-demo-drag-handle {
+  cursor: grabbing;
+}
+
+.mobile-demo-control {
+  display: grid;
+  place-items: center;
+  flex: 0 0 25px;
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  border: 1px solid #ffffffd9;
+  border-radius: 50%;
+  color: #8e2e43;
+  background: #fffafbbf;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.mobile-demo-control:hover {
+  border-color: #e7bac7;
+  color: var(--accent);
+  background: #fff8fa;
+}
+
+.mobile-demo-phone::before,
+.mobile-demo-phone::after {
+  position: absolute;
+  top: 114px;
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(#7e6776, #322831);
+  content: "";
+  pointer-events: none;
+}
+
+.mobile-demo-phone::before {
+  left: -3px;
+  height: 35px;
+  box-shadow: 0 42px #56444f;
+}
+
+.mobile-demo-phone::after {
+  right: -3px;
+  height: 49px;
+  top: 144px;
+}
+
+.mobile-demo {
+  --md-accent: #a73c51;
+  --md-accent-dark: #8e2e43;
+  --md-ink: #39212a;
+  --md-muted: #755c66;
+  color: var(--md-ink);
+}
+
+.mobile-demo-screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 29px;
+  background: linear-gradient(143deg, #fff8f7, #f3d0dc 35%, #fcf1ee 72%, #f2d8e2);
+  font-size: 13px;
+  text-align: right;
+}
+
+.mobile-demo-system {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 35px;
+  padding: 3px 16px 0;
+  color: #2b2029;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.mobile-demo-island {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 74px;
+  height: 17px;
+  transform: translateX(-50%);
+  border-radius: 20px;
+  background: #171319;
+  box-shadow: inset 0 0 0 1px #0e0a10;
+}
+
+.mobile-demo-island::after {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 28%, #564c72, #231d34 42%, #151019 70%);
+  content: "";
+}
+
+.mobile-demo-system-icons {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.mobile-demo-system-time,
+.mobile-demo-system-icons {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.mobile-demo-phone-actions {
+  position: absolute;
+  inset: 3px 11px 1px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 120ms ease;
+}
+
+.mobile-demo-phone-action-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mobile-demo-system-time,
+  .mobile-demo-system-icons { opacity: 1; }
+  .mobile-demo-phone-actions { opacity: 0; pointer-events: none; }
+  .mobile-demo-system:hover .mobile-demo-system-time,
+  .mobile-demo-system:hover .mobile-demo-system-icons,
+  .mobile-demo-system:focus-within .mobile-demo-system-time,
+  .mobile-demo-system:focus-within .mobile-demo-system-icons,
+  .mobile-demo-panel.is-dragging .mobile-demo-system-time,
+  .mobile-demo-panel.is-dragging .mobile-demo-system-icons { opacity: 0; }
+  .mobile-demo-system:hover .mobile-demo-phone-actions,
+  .mobile-demo-system:focus-within .mobile-demo-phone-actions,
+  .mobile-demo-panel.is-dragging .mobile-demo-phone-actions { opacity: 1; pointer-events: auto; }
+}
+
+.mobile-demo-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #d3a9ba70 transparent;
+}
+
+.mobile-demo-home-indicator {
+  width: 33%;
+  max-width: 112px;
+  height: 3px;
+  flex: 0 0 3px;
+  margin: 1px auto 6px;
+  border-radius: 8px;
+  background: #353039cb;
+}
+
+.mobile-demo-back-row {
+  padding: 3px 14px 0;
+}
+
+.mobile-demo .mobile-demo-back {
+  display: inline-flex;
+  width: auto;
+  padding-inline: 8px;
+  gap: 6px;
+  font-size: 11px;
+}
+
+:where(.mobile-demo) .md-card {
+  border: 1px solid #ffffffd9;
+  border-radius: 18px;
+  background: #fffcfba6;
+}
+
+:where(.mobile-demo) .md-primary,
+:where(.mobile-demo) .md-secondary,
+:where(.mobile-demo) .md-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  line-height: 1.65;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+:where(.mobile-demo) .md-primary {
+  color: #fff;
+  background: var(--md-accent);
+}
+
+:where(.mobile-demo) .md-primary:hover:not(:disabled) {
+  background: var(--md-accent-dark);
+}
+
+:where(.mobile-demo) .md-secondary,
+:where(.mobile-demo) .md-icon-button {
+  color: var(--md-accent-dark);
+  border-color: #fff;
+  background: #fffcfbb5;
+}
+
+:where(.mobile-demo) .md-secondary:hover:not(:disabled),
+:where(.mobile-demo) .md-icon-button:hover:not(:disabled) {
+  background: #fff7f9;
+}
+
+:where(.mobile-demo) .md-icon-button {
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 11px;
+}
+
+.mobile-demo button:focus-visible,
+.mobile-demo input:focus-visible,
+.mobile-demo select:focus-visible {
+  outline-offset: 2px;
+}
+
+.mobile-demo-drag-handle {
+  cursor: grab;
+  touch-action: none;
+}
+
+.mobile-demo-launcher {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 69;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  max-width: calc(100vw - 24px);
+  padding: 10px 16px;
+  border: 1px solid #e8c9d4;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #fff, #fff4f8);
+  box-shadow: 0 5px 22px #5232491c;
+  color: #8e2e43;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.7;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.mobile-demo-launcher:hover {
+  border-color: #bd7188;
+  background: #fff7fa;
+  box-shadow: 0 7px 25px #52324926;
+}
+
+.mobile-demo-launcher > svg { flex-shrink: 0; }
+
+.mobile-demo-launcher:focus-visible,
+.mobile-demo-control:focus-visible {
+  outline: 2px solid #a73c51;
+  outline-offset: 3px;
+}
+
+@media (max-width: 649px) {
+  .mobile-demo-panel.mobile-demo-phone {
+    --demo-panel-height: min(582px, max(200px, calc(100dvh - 24px)), calc(100dvh - 24px));
+    top: 12px;
+    right: 12px;
+  }
+  .mobile-demo-panel.mobile-demo-phone.is-expanded {
+    --demo-panel-height: min(758px, max(200px, calc(100dvh - 24px)), calc(100dvh - 24px));
+  }
+  .mobile-demo-launcher {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-height: 520px) {
+  .mobile-demo-system { flex-basis: 29px; }
+  .mobile-demo-island { top: 5px; }
+  .mobile-demo-phone-actions { inset: 1px 9px 0; }
+  .mobile-demo-control { width: 24px; height: 24px; flex-basis: 24px; }
+  .mobile-demo-phone::before { top: 25%; height: 24px; box-shadow: 0 31px #56444f; }
+  .mobile-demo-phone::after { top: 38%; height: 36px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-demo-system-time,
+  .mobile-demo-system-icons,
+  .mobile-demo-phone-actions { transition: none; }
+}

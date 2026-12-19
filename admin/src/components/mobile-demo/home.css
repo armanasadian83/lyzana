@@ -1,0 +1,175 @@
+.mobile-demo .md-home {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 14px 22px;
+  color: var(--md-ink, #39212a);
+  container-type: inline-size;
+}
+.mobile-demo .md-home-brand {
+  display: flex;
+  justify-content: flex-start;
+  min-height: 34px;
+  margin-bottom: 1px;
+}
+.mobile-demo .md-home-brand img { display: block; width: 101px; height: 33px; object-fit: contain; }
+.mobile-demo .md-home-account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 51px;
+  padding: 3px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.83);
+  border-radius: 24px;
+  background: rgba(255, 253, 252, 0.61);
+  backdrop-filter: blur(16px) saturate(115%);
+}
+.mobile-demo .md-home-account-button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 43px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: right;
+}
+.mobile-demo .md-home-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 35px;
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  background: rgba(167, 60, 81, 0.085);
+  color: var(--md-accent, #a73c51);
+  font-size: 13px;
+  font-weight: 700;
+}
+.mobile-demo .md-home-avatar-signed-in { background: rgba(167, 60, 81, 0.15); }
+.mobile-demo .md-home-account-copy { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.mobile-demo .md-home-account-copy > span { color: var(--md-muted, #735b63); font-size: 9px; }
+.mobile-demo .md-home-account-copy > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 700; }
+.mobile-demo .md-home-account-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.mobile-demo .md-home-account-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.43);
+  color: var(--md-accent, #a73c51);
+}
+.mobile-demo .md-home-counter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 28px;
+  height: 28px;
+  padding-inline: 5px;
+  border-radius: 50%;
+  background: rgba(167, 60, 81, 0.13);
+  color: var(--md-accent, #a73c51);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.mobile-demo .md-home-analysis {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 171px;
+  margin-top: 16px;
+  padding: 19px 12px 17px;
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  border-radius: 26px;
+  background: linear-gradient(135deg, rgba(255,255,255,.72), rgba(255,233,239,.5) 74%);
+  box-shadow: 0 5px 16px rgba(104, 49, 62, 0.06);
+}
+.mobile-demo .md-home-intro { display: flex; align-items: flex-start; gap: 9px; }
+.mobile-demo .md-home-intro-copy { flex: 1; min-width: 0; }
+.mobile-demo .md-home-intro h2 { margin: 0 0 5px; font-size: clamp(17px, 5.8cqw, 22px); line-height: 1.55; font-weight: 700; color: var(--md-ink, #39212a); }
+.mobile-demo .md-home-intro p { margin: 0; font-size: clamp(10px, 3.5cqw, 13px); line-height: 1.85; color: var(--md-muted, #735b63); }
+.mobile-demo .md-home-scan {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 43px;
+  width: 43px;
+  height: 43px;
+  margin-top: 3px;
+  border-radius: 50%;
+  background: rgba(167, 60, 81, 0.105);
+  color: var(--md-accent, #a73c51);
+}
+.mobile-demo .md-home-sparkles { position: absolute; }
+.mobile-demo .md-home-cta { width: 100%; min-height: 45px; padding: 11px 6px; border-radius: 16px; font-size: clamp(10px, 3.6cqw, 13px); font-weight: 700; line-height: 1.8; }
+.mobile-demo .md-home-allowance { margin: -4px 0 0; text-align: center; color: var(--md-muted, #735b63); font-size: 10px; line-height: 1.7; }
+.mobile-demo .md-home-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.mobile-demo .md-home-shortcut {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 80px;
+  overflow: hidden;
+  padding: 9px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 22px;
+  background: #fcedf0;
+  color: var(--md-ink, #39212a);
+  text-align: right;
+}
+.mobile-demo .md-home-shortcut-art { position: absolute; inset: 0; pointer-events: none; }
+.mobile-demo .md-home-shortcut-art img { position: absolute; inset-block: 0; left: 0; width: 86%; height: 100%; object-fit: contain; opacity: .88; filter: blur(1px); }
+.mobile-demo .md-home-shortcut-art > span { position: absolute; inset: 0; background: linear-gradient(90deg, #fff8f61a 0%, #fff8f666 34%, #fff8f6e6 68%, #fff8f6 100%); }
+.mobile-demo .md-home-shortcut-copy { position: relative; z-index: 1; display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 5px; }
+.mobile-demo .md-home-shortcut-copy > strong { display: block; font-size: clamp(11px, 3.8cqw, 14px); font-weight: 700; line-height: 1.65; }
+.mobile-demo .md-home-shortcut-icon { display: inline-flex; align-items: center; justify-content: center; width: 27px; height: 27px; margin-left: auto; border-radius: 50%; background: rgba(167,60,81,.085); color: var(--md-accent, #a73c51); }
+.mobile-demo .md-home-shortcut-chevron { position: relative; z-index: 1; flex-shrink: 0; border-radius: 50%; background: rgba(255,248,246,.76); color: var(--md-muted, #735b63); }
+.mobile-demo .md-tabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: 3px;
+  margin: 4px 14px 9px;
+  padding: 5px;
+  border: 1px solid rgba(255,255,255,.8);
+  border-radius: 24px;
+  background: rgba(255,253,252,.66);
+  backdrop-filter: blur(16px) saturate(115%);
+  box-shadow: 0 5px 16px rgba(104,49,62,.06);
+}
+.mobile-demo .md-tabs > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  gap: 3px;
+  padding: 4px 1px;
+  border: 0;
+  border-radius: 17px;
+  background: transparent;
+  color: var(--md-muted, #735b63);
+  font-size: 10px;
+  line-height: 1.7;
+  white-space: nowrap;
+}
+.mobile-demo .md-tabs > .md-tab-selected { color: var(--md-accent, #a73c51); background: rgba(167,60,81,.1); font-weight: 700; }
+.mobile-demo .md-home button:focus-visible,
+.mobile-demo .md-tabs > button:focus-visible { outline: 2px solid var(--md-accent, #a73c51); outline-offset: 2px; }

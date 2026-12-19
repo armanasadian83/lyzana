@@ -1,0 +1,115 @@
+.activity3d-legend {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 8px 22px 0;
+  color: var(--muted, #667085);
+  font-size: 11px;
+}
+.activity3d-legend > span,
+.activity3d-tooltip span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.activity3d-key {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 2px;
+}
+.activity3d-key-users { background: #a73c51; }
+.activity3d-key-analyses { background: #6b6199; }
+.activity3d-plot {
+  position: relative;
+  min-width: 0;
+  margin: 0 12px 0 4px;
+}
+.activity3d-svg {
+  display: block;
+  width: 100%;
+  height: 258px;
+  direction: ltr;
+  overflow: visible;
+}
+.activity3d-axis {
+  fill: #667085;
+  font: 10px Vazirmatn, sans-serif;
+}
+.activity3d-date { font-size: 10px; }
+.activity3d-grid {
+  stroke: #e7eaf0;
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+.activity3d-baseline {
+  stroke: #d7dce5;
+  stroke-width: 1;
+}
+.activity3d-users .activity3d-side { fill: #852d4c; }
+.activity3d-users .activity3d-top { fill: #edb2c7; }
+.activity3d-analyses .activity3d-side { fill: #544c7a; }
+.activity3d-analyses .activity3d-top { fill: #cec4e9; }
+.activity3d-day { cursor: pointer; outline: none; }
+.activity3d-hit { fill: transparent; stroke: transparent; stroke-width: 1; }
+.activity3d-day-selected .activity3d-hit { fill: #a73c5106; }
+.activity3d-day:focus-visible .activity3d-hit {
+  stroke: #a73c51;
+  stroke-dasharray: 3 3;
+}
+.activity3d-day:hover .activity3d-front { filter: brightness(1.05); }
+.activity3d-tooltip {
+  position: absolute;
+  top: 8px;
+  z-index: 1;
+  width: 212px;
+  max-width: calc(100% - 16px);
+  padding: 11px 13px;
+  border: 1px solid #e6e8ec;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 5px 16px #27334e12;
+  color: var(--text, #243149);
+  font-size: 11px;
+  direction: rtl;
+  pointer-events: none;
+}
+.activity3d-tooltip > strong {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.activity3d-tooltip > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 5px;
+}
+.activity3d-tooltip b { font-size: 12px; font-weight: 500; }
+.activity3d-data {
+  border-top: 1px solid #edf0f4;
+  color: var(--muted, #667085);
+  font-size: 11px;
+}
+.activity3d-data > summary {
+  padding: 11px 20px;
+  cursor: pointer;
+}
+.activity3d-data > summary:focus-visible {
+  outline: 2px solid #a73c51;
+  outline-offset: -3px;
+}
+.activity3d-data-scroll { overflow-x: auto; }
+.activity3d-data table { width: 100%; border-collapse: collapse; }
+.activity3d-data th,
+.activity3d-data td { padding: 8px 20px; font-size: 11px; text-align: right; }
+@media (max-width: 560px) {
+  .activity3d-legend { padding-inline: 16px; gap: 20px; }
+  .activity3d-svg { height: 235px; }
+  .activity3d-data > summary { padding-inline: 16px; }
+  .activity3d-data th,
+  .activity3d-data td { padding-inline: 14px; }
+}
