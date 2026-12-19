@@ -8,8 +8,9 @@ import {
   ChevronDown,
   ChevronLeft,
   Clock3,
+  FileText,
   ScanFace,
-  Sparkles,
+  Waves,
 } from 'lucide-react-native';
 
 import {
@@ -21,8 +22,12 @@ import {
   RadarReportChart,
 } from '../components/ReportCharts';
 import { Button, SectionHeading, Text } from '../components/ui';
-import { formatNumber, KIND_LABELS, LEVEL_LABELS, type Observation, type Report } from '../data';
-import { colors, radius, shadows } from '../theme';
+import {
+  formatNumber, getIssueRadarData, getReportIssues, ISSUE_CATALOG, KIND_LABELS, LEVEL_LABELS,
+  type IssueId, type Observation, type Report,
+} from '../data';
+import { colors, glass, radius } from '../theme';
+import { useReportReveal } from '../use-report-reveal';
 
 const levels = [1, 2, 3] as const;
 const filters = ['all', 'skin', 'hair'] as const;
@@ -75,9 +80,17 @@ export function ReportScreen({
   onHistory,
 }: {
   report: Report;
-  onCompare: (firstId: string) => void;
+  onCompare?: () => void;
   onHistory: () => void;
 }) {
+  const reveal = useReportReveal(report.id, report.summary);
+  const issues = getReportIssues(report);
+  const [selectedIssue, setSelectedIssue] = useState<IssueId>('acne');
+  const issue = issues.find((item) => item.id === selectedIssue) ?? issues[0];
+  const chartIssues = issues.length ? issues : ISSUE_CATALOG[report.kind].map((item) => ({ ...item, percentage: null }));
+  const radarData = issue ? getIssueRadarData(report, issue.id) : undefined;
+  const chartsVisible = reveal.phase !== 'text';
+
   return (
     <View style={styles.page}>
       <View style={styles.screenHeading}>
@@ -88,59 +101,87 @@ export function ReportScreen({
       <View style={styles.summary}>
         <View style={styles.summaryHeading}>
           <View style={styles.summaryIcon}>
-            <Sparkles color={colors.accentDark} size={22} strokeWidth={1.55} />
+            <FileText color={colors.accentDark} size={21} strokeWidth={1.65} />
           </View>
           <Text variant="heading" style={styles.grow}>خلاصه آنالیز</Text>
         </View>
-        <Text style={styles.readingText}>{report.summary}</Text>
-        <Text variant="caption" color={colors.muted}>نتایج نمونه برای پیش‌نمایش گزارش</Text>
+        <View testID="report-narrative" accessible accessibilityLabel={report.summary} accessibilityLiveRegion="none" style={styles.narrative}>
+          {reveal.text.split(/\n\s*\n/).map((paragraph, index) => (
+            <Text key={index} style={styles.readingText}>{paragraph}</Text>
+          ))}
+        </View>
+        <Text variant="caption" color={colors.muted} style={styles.summaryNote}>گزارش آزمایشی · داده‌های نمونه، بدون تحلیل واقعی عکس‌ها</Text>
+        {reveal.phase === 'text' && (
+          <View style={styles.revealStatus}>
+            <Text variant="caption" color={colors.accentDark} style={styles.grow}>در حال نمایش توضیحات…</Text>
+            <Pressable accessibilityRole="button" onPress={reveal.finish} style={styles.skipButton}>
+              <Text variant="caption" color={colors.accentDark}>نمایش کامل گزارش</Text>
+            </Pressable>
+          </View>
+        )}
       </View>
 
-      <View style={styles.section}>
-        <SectionHeading title="نمودارهای گزارش" />
-        <View style={styles.chartCard}>
+      {chartsVisible && <View style={styles.chartStack} testID="report-charts">
+        <View style={[styles.panel, styles.chartCard]}>
           <SectionHeading
-            title="درصد هر ناحیه"
-            description="قوس بیرونی از صفر در بالای دایره، ساعت‌گرد تا درصدِ مقیاس نمونه پیش می‌رود."
+            title={report.kind === 'skin' ? 'شاخص‌های پوست' : 'شاخص‌های مو و پوست سر'}
+            description="هر حلقه یک شاخص مستقل است؛ از صفر در بالای دایره، ساعت‌گرد پر می‌شود. عدد بالاتر یعنی شدت بیشتر همان شاخص."
           />
-          <ConcentricReportChart observations={report.observations} />
+          <ConcentricReportChart issues={chartIssues} progress={reveal.progress} />
+          {!issues.length && <Text variant="caption" color={colors.muted}>در این گزارش قدیمی، درصد این سه شاخص ثبت نشده است. برای دریافت قالب جدید، یک آنالیز تازه ثبت کنید.</Text>}
+          {issues.map((item) => <Text key={item.id} variant="caption" color={colors.muted}>{item.label}: {item.description}</Text>)}
         </View>
-        <View style={styles.chartCard}>
+        <View style={[styles.panel, styles.chartCard]}>
           <SectionHeading
-            title="نمودار راداری"
-            description="هر محور یک ناحیه است. فاصله از مرکز، شدت مشاهده را نشان می‌دهد."
+            title={issue ? `پراکندگی ${issue.label}` : 'مشاهدات هر ناحیه'}
+            description={issue ? `این نمودار فقط ${issue.label} را در ناحیه‌های مختلف نشان می‌دهد؛ مرکز صفر و لبهٔ بیرونی ۱۰۰ است.` : 'نام شاخص کنار هر ناحیه مشخص شده است؛ کم، متوسط و زیاد به همان شاخص اشاره دارند.'}
           />
-          <RadarReportChart observations={report.observations} />
+          {issues.length > 0 && <View style={styles.issueFilters} accessibilityLabel="شاخص نمودار راداری">
+            {issues.map((item) => <Pressable
+              key={item.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: item.id === issue?.id }}
+              onPress={() => setSelectedIssue(item.id)}
+              style={[styles.issueFilter, item.id === issue?.id && styles.selectedFilter]}
+            ><Text variant="caption" color={item.id === issue?.id ? colors.accentDark : colors.muted}>{item.label}</Text></Pressable>)}
+          </View>}
+          <RadarReportChart issueData={radarData} issueLabel={issue?.label} observations={issues.length ? undefined : report.observations} progress={reveal.progress} />
         </View>
-      </View>
+      </View>}
 
-      <View style={styles.section}>
+      {reveal.phase === 'complete' && <View style={styles.section} testID="report-area-details">
         <SectionHeading title="نتیجه به تفکیک ناحیه" />
-        <View style={styles.observations}>
-          {report.observations.map((observation) => (
-            <View key={observation.areaId} style={styles.observationCard}>
+        <View style={styles.panel}>
+          {report.observations.map((observation, index) => (
+            <View key={observation.areaId} style={[styles.observationRow, index > 0 && styles.rowDivider]}>
               <View style={styles.cardHeading}>
                 <View style={styles.grow}>
                   <Text variant="caption" color={colors.muted}>{observation.area}</Text>
-                  <Text variant="label">{observation.label}</Text>
+                  {!issues.length && <Text variant="label">{observation.label}</Text>}
                 </View>
-                <View style={observation.level == null ? styles.neutralBadge : styles.levelBadge}>
+                {!issues.length && <View style={observation.level == null ? styles.neutralBadge : styles.levelBadge}>
                   <Text variant="caption" color={observation.level == null ? colors.muted : colors.accentDark}>
                     {levelLabel(observation)}
                   </Text>
-                </View>
+                </View>}
               </View>
-              <LevelTrack observation={observation} />
+              {issues.length ? issues.map((item) => {
+                const percentage = observation.issueScores?.[item.id];
+                return <View key={item.id} style={styles.areaMetric}>
+                  <Text variant="caption" style={styles.grow}>{item.label}</Text>
+                  <Text variant="label" color={percentage == null ? colors.muted : colors.accentDark}>{percentage == null ? 'ارزیابی نشد' : formatPercentage(percentage)}</Text>
+                </View>;
+              }) : <LevelTrack observation={observation} />}
               <Text variant="caption" color={colors.muted} style={styles.readingText}>{observation.detail}</Text>
             </View>
           ))}
         </View>
-      </View>
+      </View>}
 
-      <View style={styles.actions}>
-        <Button title="مقایسه با گزارش قبلی" variant="secondary" icon={ArrowLeftRight} onPress={() => onCompare(report.id)} />
+      {reveal.phase === 'complete' && <View style={styles.actions}>
+        {onCompare && <Button title="مقایسه با گزارش قبلی" variant="secondary" icon={ArrowLeftRight} onPress={onCompare} />}
         <Button title="مشاهده تاریخچه" variant="ghost" onPress={onHistory} />
-      </View>
+      </View>}
     </View>
   );
 }
@@ -166,8 +207,8 @@ export function HistoryScreen({
   return (
     <View style={styles.page}>
       <View style={styles.screenHeading}>
-        <Text accessibilityRole="header" variant="title">تاریخچه آنالیزها</Text>
-        <Text color={colors.muted}>گزارش‌های قبلی و تغییرات پوست و موی شما</Text>
+        <Text accessibilityRole="header" variant="title">سابقه گزارش</Text>
+        {reports.length > 0 && <Text color={colors.muted}>گزارش‌های قبلی و تغییرات پوست و موی شما</Text>}
       </View>
 
       {reports.length > 0 && (
@@ -194,19 +235,19 @@ export function HistoryScreen({
       {pair && <Button title="مقایسه گزارش‌ها" icon={ArrowLeftRight} variant="secondary" onPress={() => onCompare(pair.id)} />}
 
       {filtered.length > 0 ? (
-        <View style={styles.historyList}>
-          {filtered.map((report) => (
+        <View style={styles.panel}>
+          {filtered.map((report, index) => (
             <Pressable
               key={report.id}
               accessibilityRole="button"
               accessibilityLabel={`${reportTitle(report)}، ${report.date}`}
               onPress={() => onOpen(report.id)}
-              style={({ pressed }) => [styles.historyRow, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.historyRow, index > 0 && styles.rowDivider, pressed && styles.pressed]}
             >
               <View style={[styles.historyIcon, report.kind === 'hair' && styles.hairIcon]}>
                 {report.kind === 'skin'
                   ? <ScanFace size={23} strokeWidth={1.65} color={colors.accentDark} />
-                  : <Sparkles size={22} strokeWidth={1.65} color={colors.accentDark} />}
+                  : <Waves size={22} strokeWidth={1.65} color={colors.accentDark} />}
               </View>
               <View style={styles.grow}>
                 <Text variant="label">{reportTitle(report)}</Text>
@@ -217,13 +258,13 @@ export function HistoryScreen({
           ))}
         </View>
       ) : (
-        <View style={styles.empty}>
+        <View style={[styles.panel, styles.empty]}>
           <View style={styles.emptyIcon}>
             <Clock3 size={28} color={colors.accentDark} strokeWidth={1.5} />
           </View>
           <Text variant="heading" style={styles.centered}>هنوز گزارشی ثبت نشده است</Text>
           <Text color={colors.muted} style={styles.centered}>
-            {filter === 'all' ? 'گزارش اولین آنالیز شما اینجا ذخیره می‌شود.' : 'پس از تکمیل آنالیز، گزارش اینجا نمایش داده می‌شود.'}
+            پس از تکمیل آنالیز، گزارش اینجا نمایش داده می‌شود.
           </Text>
           {reports.length === 0 && <Button title="شروع آنالیز" onPress={onStart} />}
         </View>
@@ -235,11 +276,13 @@ export function HistoryScreen({
 function DateControl({
   label,
   report,
+  slot,
   expanded,
   onPress,
 }: {
   label: string;
   report?: Report;
+  slot: keyof typeof comparisonColors;
   expanded: boolean;
   onPress: () => void;
 }) {
@@ -249,9 +292,12 @@ function DateControl({
       accessibilityLabel={`${label}، ${report?.date ?? 'انتخاب تاریخ'}`}
       accessibilityState={{ expanded }}
       onPress={onPress}
-      style={({ pressed }) => [styles.dateControl, expanded && styles.dateControlOpen, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.panel, styles.dateControl, expanded && styles.dateControlOpen, pressed && styles.pressed]}
     >
-      <Text variant="caption" color={colors.muted}>{label}</Text>
+      <View style={styles.compareDate}>
+        <View style={[styles.compareSwatch, { backgroundColor: comparisonColors[slot] }]} />
+        <Text variant="caption" color={colors.muted} style={styles.grow}>{label}</Text>
+      </View>
       <View style={styles.dateContent}>
         <Text variant="label" style={styles.grow}>{report?.date ?? 'انتخاب تاریخ'}</Text>
         <ChevronDown size={16} color={colors.accentDark} strokeWidth={1.7} />
@@ -352,8 +398,8 @@ export function CompareScreen({
       </View>
 
       <View style={styles.dateCards}>
-        <DateControl label="گزارش اول" report={firstReport} expanded={menu === 'first'} onPress={() => setMenu(menu === 'first' ? undefined : 'first')} />
-        <DateControl label="گزارش دوم" report={secondReport} expanded={menu === 'second'} onPress={() => setMenu(menu === 'second' ? undefined : 'second')} />
+        <DateControl label="گزارش اول" slot="first" report={firstReport} expanded={menu === 'first'} onPress={() => setMenu(menu === 'first' ? undefined : 'first')} />
+        <DateControl label="گزارش دوم" slot="second" report={secondReport} expanded={menu === 'second'} onPress={() => setMenu(menu === 'second' ? undefined : 'second')} />
       </View>
 
       {menu && (
@@ -399,13 +445,13 @@ export function CompareScreen({
               const showChart = matchedMetric && (firstPercentage != null || secondPercentage != null);
 
               return (
-                <View key={areaId} style={styles.comparisonCard} testID={'comparison-area-' + areaId}>
+                <View key={areaId} style={[styles.panel, styles.comparisonCard]} testID={'comparison-area-' + areaId}>
                   <View style={styles.cardHeading}>
                     <View style={styles.grow}>
                       <Text variant="heading" style={styles.comparisonTitle}>{firstItem?.area ?? secondItem?.area}</Text>
                       {matchedMetric && <Text variant="caption" color={colors.muted}>{firstItem.label}</Text>}
                     </View>
-                    <View style={change == null ? styles.neutralBadge : styles.levelBadge}>
+                    <View style={[styles.changeBadge, change == null ? styles.neutralBadge : styles.levelBadge]}>
                       <Text variant="caption" color={change == null ? colors.muted : colors.accentDark}>
                         {percentageChangeLabel(change)}
                       </Text>
@@ -446,7 +492,7 @@ export function CompareScreen({
           </View>
         </View>
       ) : (
-        <View style={styles.empty}>
+        <View style={[styles.panel, styles.empty]}>
           <View style={styles.emptyIcon}>
             <ChartNoAxesColumnIncreasing size={28} color={colors.accentDark} strokeWidth={1.5} />
           </View>
@@ -460,103 +506,82 @@ export function CompareScreen({
 }
 
 const styles = StyleSheet.create({
-  page: { gap: 24, paddingBottom: 8 },
-  screenHeading: { gap: 8 },
-  section: { gap: 13 },
-  actions: { gap: 8 },
-  readingText: { lineHeight: 24 },
+  page: { gap: 20, paddingTop: 2, paddingBottom: 8 },
+  screenHeading: { gap: 3, paddingHorizontal: 2 },
+  section: { gap: 10 },
+  chartStack: { gap: 12 },
+  actions: { gap: 4 },
+  readingText: { lineHeight: 22 },
   grow: { flex: 1, minWidth: 0 },
   centered: { textAlign: 'center' },
-  inline: { flexDirection: 'row-reverse', alignItems: 'center', gap: 7 },
-  summary: {
-    backgroundColor: colors.blush,
-    borderRadius: 24,
-    padding: 18,
-    gap: 12,
-    borderColor: colors.border,
-    borderWidth: 1,
-  },
-  summaryHeading: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
-  summaryIcon: {
-    width: 42, height: 42, borderRadius: 15, backgroundColor: colors.surface,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  chartCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderColor: colors.border,
-    borderWidth: 1,
-    minWidth: 0,
-    padding: 14,
-    gap: 12,
-  },
-  observations: { gap: 10 },
-  observationCard: {
-    backgroundColor: colors.surface, borderRadius: 18, borderColor: colors.border,
-    borderWidth: 1, padding: 14, gap: 9,
-  },
+  inline: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
+  panel: { ...glass.panel, borderRadius: radius.lg },
+  summary: { ...glass.tint, borderRadius: radius.lg, padding: 16, gap: 6 },
+  summaryHeading: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
+  summaryIcon: { width: 28, height: 30, alignItems: 'center', justifyContent: 'center' },
+  summaryNote: { marginTop: 2 },
+  narrative: { gap: 12, minHeight: 44 },
+  revealStatus: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
+  skipButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  issueFilters: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 6 },
+  issueFilter: { ...glass.panel, minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderRadius: radius.md },
+  areaMetric: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, paddingVertical: 2 },
+  chartCard: { minWidth: 0, padding: 16, gap: 14 },
+  observationRow: { paddingHorizontal: 16, paddingVertical: 13, gap: 7 },
+  rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  observations: { gap: 12 },
   cardHeading: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8 },
-  levelBadge: { backgroundColor: colors.blush, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5 },
-  neutralBadge: { backgroundColor: colors.background, borderRadius: 20, paddingHorizontal: 9, paddingVertical: 5 },
-  levelTrack: { flexDirection: 'row-reverse', gap: 4, paddingVertical: 2 },
-  segment: { flex: 1, height: 6, borderRadius: 4, backgroundColor: colors.blush },
+  levelBadge: { backgroundColor: colors.blush, borderRadius: 20, paddingHorizontal: 9, paddingVertical: 4 },
+  neutralBadge: { backgroundColor: colors.background, borderRadius: 20, paddingHorizontal: 9, paddingVertical: 4 },
+  changeBadge: { maxWidth: '47%' },
+  levelTrack: { flexDirection: 'row-reverse', gap: 4, paddingVertical: 1 },
+  segment: { flex: 1, height: 5, borderRadius: 3, backgroundColor: colors.blush },
   filledSegment: { backgroundColor: colors.accent },
   filterGroup: {
-    flexDirection: 'row-reverse', gap: 5, padding: 4,
-    backgroundColor: colors.blush, borderRadius: 16,
+    ...glass.panel, flexDirection: 'row-reverse', gap: 4, padding: 4, borderRadius: radius.md,
   },
-  filter: { flex: 1, minHeight: 42, justifyContent: 'center', alignItems: 'center', borderRadius: 12 },
-  selectedFilter: { backgroundColor: colors.surface, ...shadows.card },
-  historyList: { gap: 10 },
+  filter: {
+    flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center',
+    paddingHorizontal: 4, borderRadius: radius.sm,
+  },
+  selectedFilter: { backgroundColor: glass.tint.backgroundColor },
   historyRow: {
     flexDirection: 'row-reverse', alignItems: 'center', gap: 12,
-    minHeight: 76, backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1,
-    borderRadius: 19, paddingHorizontal: 13, paddingVertical: 11,
+    minHeight: 72, paddingHorizontal: 13, paddingVertical: 10,
   },
   historyIcon: {
-    width: 44, height: 44, borderRadius: 15, backgroundColor: colors.blush,
+    width: 42, height: 42, borderRadius: 21, backgroundColor: colors.blush,
     alignItems: 'center', justifyContent: 'center',
   },
   hairIcon: { backgroundColor: colors.background },
   pressed: { opacity: 0.72 },
-  empty: {
-    backgroundColor: colors.surface, borderRadius: 22, borderColor: colors.border, borderWidth: 1,
-    paddingHorizontal: 18, paddingVertical: 26, alignItems: 'center', gap: 10,
-  },
+  empty: { paddingHorizontal: 18, paddingVertical: 24, alignItems: 'center', gap: 8 },
   emptyIcon: {
-    width: 58, height: 58, borderRadius: 22, backgroundColor: colors.blush,
-    alignItems: 'center', justifyContent: 'center', marginBottom: 3,
+    width: 54, height: 54, borderRadius: 27, backgroundColor: colors.blush,
+    alignItems: 'center', justifyContent: 'center', marginBottom: 4,
   },
   dateCards: { flexDirection: 'row-reverse', gap: 8 },
-  dateControl: {
-    flex: 1, minWidth: 0, borderColor: colors.border, borderWidth: 1, borderRadius: 16,
-    backgroundColor: colors.surface, padding: 10, gap: 4, minHeight: 69,
-  },
-  dateControlOpen: { borderColor: colors.accent },
+  dateControl: { flex: 1, minWidth: 0, borderRadius: radius.md, padding: 11, gap: 4, minHeight: 70 },
+  dateControlOpen: { borderColor: colors.accent, backgroundColor: glass.tint.backgroundColor },
   dateContent: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4 },
-  optionList: {
-    backgroundColor: colors.surface, borderRadius: 18, borderColor: colors.border, borderWidth: 1,
-    padding: 6, marginTop: -15,
-  },
+  optionList: { ...glass.panel, borderRadius: radius.md, padding: 5, marginTop: -12 },
   option: {
     flexDirection: 'row-reverse', alignItems: 'center', gap: 8,
-    minHeight: 44, paddingHorizontal: 9, borderRadius: 12,
+    minHeight: 44, paddingHorizontal: 9, borderRadius: radius.sm,
   },
-  selectedOption: { backgroundColor: colors.blush },
+  selectedOption: { backgroundColor: glass.tint.backgroundColor },
   optionText: { padding: 8 },
-  comparisonCard: {
-    borderRadius: 20, borderColor: colors.border, borderWidth: 1, backgroundColor: colors.surface,
-    padding: 14, gap: 13,
-  },
-  comparisonTitle: { fontSize: 17, lineHeight: 27 },
+  comparisonCard: { padding: 14, gap: 12 },
+  comparisonTitle: { fontSize: 16, lineHeight: 24 },
   compareColumns: {
-    flexDirection: 'row-reverse', gap: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border,
+    flexDirection: 'row-reverse', gap: 10, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
   },
   compareValue: { flex: 1, minWidth: 0, gap: 4 },
   compareDate: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
   compareSwatch: { width: 7, height: 7, borderRadius: 4 },
-  comparePercentage: { fontSize: 24, lineHeight: 32, fontVariant: ['tabular-nums'] },
+  comparePercentage: { fontSize: 21, lineHeight: 28, fontVariant: ['tabular-nums'] },
   divider: { width: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-  photo: { width: '100%', aspectRatio: 1.25, borderRadius: 12, marginVertical: 3 },
+  photo: { width: '100%', aspectRatio: 1.25, borderRadius: radius.sm, marginVertical: 3 },
   reportLinks: { flexDirection: 'row-reverse', gap: 8, marginTop: 4 },
 });

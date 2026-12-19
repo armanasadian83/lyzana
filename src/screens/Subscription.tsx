@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { SectionHeading, Text } from '../components/ui';
-import { colors, radius, shadows } from '../theme';
+import { colors, glass, radius, shadows } from '../theme';
 
 const plans = [
   { id: 'monthly', label: 'یک‌ماهه', duration: '۱', gradient: ['#EE886E', '#CD4E58', '#A03054'], accent: '#9B2F51' },
@@ -46,7 +46,7 @@ function SubscriptionPlanCard({ plan, selected, onSelect }: {
         <View pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.art}>
           <View style={styles.sweep} />
           <View style={styles.arc} />
-          <Text variant="title" color="#FFFFFF38" allowFontScaling={false} style={styles.duration}>{plan.duration}</Text>
+          <Text variant="title" color="#FFFFFF30" allowFontScaling={false} style={styles.duration}>{plan.duration}</Text>
         </View>
 
         <Text variant="heading" color="#FFFFFF" style={styles.planLabel}>{plan.label}</Text>
@@ -54,8 +54,8 @@ function SubscriptionPlanCard({ plan, selected, onSelect }: {
         <View style={styles.planActions}>
           <View style={styles.divider} />
           <View style={[styles.choice, selected && styles.selectedChoice]}>
-            <Text variant="caption" color={actionColor} style={styles.choiceText}>{selected ? 'انتخاب شد' : 'انتخاب طرح'}</Text>
-            <ActionIcon size={16} color={actionColor} strokeWidth={2} />
+            <Text variant="caption" color={actionColor}>{selected ? 'انتخاب شد' : 'انتخاب طرح'}</Text>
+            <ActionIcon size={14} color={actionColor} strokeWidth={1.9} />
           </View>
         </View>
       </LinearGradient>
@@ -104,7 +104,7 @@ export function SubscriptionScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { gap: 19, paddingBottom: 8 },
+  page: { gap: 16, paddingBottom: 8 },
   intro: { gap: 4 },
   status: {
     flexDirection: 'row-reverse',
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.blush,
+    backgroundColor: 'rgba(249, 231, 230, 0.74)',
   },
   plans: { gap: 10 },
   planList: { gap: 9 },
@@ -129,12 +129,15 @@ const styles = StyleSheet.create({
     ...shadows.card,
   },
   planSurface: {
-    minHeight: 142,
+    minHeight: 130,
     borderRadius: radius.lg,
-    paddingHorizontal: 19,
-    paddingVertical: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.32)',
+    borderTopColor: 'rgba(255, 255, 255, 0.63)',
+    paddingHorizontal: 17,
+    paddingVertical: 12,
     justifyContent: 'space-between',
-    gap: 18,
+    gap: 14,
     overflow: 'hidden',
   },
   art: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
@@ -148,39 +151,37 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '-22deg' }],
   },
   duration: {
-    position: 'absolute', left: 17, top: -3, fontSize: 110, lineHeight: 142,
+    position: 'absolute', left: 17, top: -2, fontSize: 86, lineHeight: 118,
     textAlign: 'left', writingDirection: 'ltr',
   },
   pressed: { opacity: 0.84 },
-  planLabel: { alignSelf: 'flex-end', fontSize: 26, lineHeight: 42, maxWidth: '75%' },
-  planActions: { gap: 9 },
-  divider: { height: 1, backgroundColor: 'rgba(255, 255, 255, 0.25)' },
+  planLabel: { alignSelf: 'flex-end', fontSize: 21, lineHeight: 32, maxWidth: '75%' },
+  planActions: { gap: 8 },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255, 255, 255, 0.27)' },
   choice: {
+    ...glass.panel,
     flexDirection: 'row-reverse',
     alignSelf: 'flex-end',
     alignItems: 'center',
     gap: 6,
-    minHeight: 35,
+    minHeight: 32,
     borderRadius: 18,
     paddingVertical: 3,
     paddingHorizontal: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.45)',
-    backgroundColor: 'rgba(36, 11, 58, 0.17)',
+    borderColor: 'rgba(255, 255, 255, 0.50)',
+    backgroundColor: 'rgba(36, 11, 58, 0.23)',
   },
-  selectedChoice: { backgroundColor: '#FFF8F7', borderColor: '#FFF8F7' },
-  choiceText: { fontSize: 13, lineHeight: 23 },
+  selectedChoice: { backgroundColor: 'rgba(255, 248, 247, 0.88)', borderColor: 'rgba(255, 255, 255, 0.92)' },
   footer: { gap: 8 },
   purchase: {
+    ...glass.tint,
     minHeight: 52,
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     padding: 10,
-    backgroundColor: '#F4EBEA',
-    borderColor: colors.border,
-    borderWidth: 1,
     borderRadius: radius.md,
   },
   centered: { textAlign: 'center' },

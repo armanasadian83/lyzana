@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, Text as NativeText, View, type TextProps } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text as NativeText, View, type TextProps } from 'react-native';
 import type { LucideIcon } from 'lucide-react-native';
-import { colors, fonts, radius } from '../theme';
+import { colors, fonts, glass, radius } from '../theme';
 
 type Variant = 'body' | 'title' | 'heading' | 'caption' | 'label';
 
@@ -25,6 +25,7 @@ export function Button({ title, onPress, icon: Icon, variant = 'primary', disabl
   const color = variant === 'primary' ? '#FFFFFF' : colors.accentDark;
   return (
     <Pressable
+      {...(Platform.OS === 'web' ? { dir: 'ltr' } : {})}
       accessibilityRole="button"
       accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
@@ -48,18 +49,19 @@ export function SectionHeading({ title, description }: { title: string; descript
 
 const styles = StyleSheet.create({
   text: { fontFamily: fonts.regular, textAlign: 'right', writingDirection: 'rtl' },
-  body: { fontSize: 15, lineHeight: 27 },
-  title: { fontFamily: fonts.bold, fontSize: 30, lineHeight: 45 },
-  heading: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 32 },
-  label: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 25 },
-  caption: { fontSize: 13, lineHeight: 22 },
+  body: { fontSize: 14, lineHeight: 22 },
+  title: { fontFamily: fonts.bold, fontSize: 25, lineHeight: 36 },
+  heading: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 27 },
+  label: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 22 },
+  caption: { fontSize: 12, lineHeight: 19 },
   section: { gap: 3 },
   button: {
-    minHeight: 54, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center',
+    // Keep the icon physically on the left while the label keeps its own RTL text direction.
+    minHeight: 50, ...Platform.select({ native: { direction: 'ltr' } }), flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     paddingHorizontal: 15, paddingVertical: 10, borderRadius: radius.md, gap: 10,
   },
   primary: { backgroundColor: colors.accent },
-  secondary: { backgroundColor: colors.blush, borderColor: colors.border, borderWidth: 1 },
+  secondary: { ...glass.panel, borderColor: colors.border },
   ghost: {},
   dimmed: { opacity: 0.55 },
   buttonText: { textAlign: 'center', flexShrink: 1 },

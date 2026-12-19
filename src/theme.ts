@@ -21,6 +21,18 @@ export const fonts = {
 };
 
 export const radius = { sm: 12, md: 17, lg: 24, xl: 29 };
+
+const glassEdge: ViewStyle = {
+  borderColor: 'rgba(255, 255, 255, 0.78)',
+  borderWidth: 1,
+  ...(Platform.OS === 'web' ? { backdropFilter: 'blur(16px) saturate(115%)' } as ViewStyle : {}),
+};
+
+export const glass: Record<'panel' | 'tint', ViewStyle> = {
+  panel: { ...glassEdge, backgroundColor: 'rgba(255, 253, 252, 0.61)' },
+  tint: { ...glassEdge, backgroundColor: 'rgba(255, 233, 239, 0.61)' },
+};
+
 export const shadows: { card: ViewStyle } = {
   card: Platform.select({
     web: { boxShadow: '0px 5px 16px rgba(104, 49, 62, 0.06)' },

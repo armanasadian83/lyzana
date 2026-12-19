@@ -2,30 +2,30 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
-  Keyboard,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   View,
   type ScrollViewInstance,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import {
-  ArrowRight, Camera, Check, ChevronLeft, CircleAlert, Focus, Images, KeyRound,
-  LockKeyhole, ScanFace, Smartphone, Sparkles, Sun, WandSparkles,
+  ArrowRight, Camera, Check, ChevronLeft, CircleAlert, Image as PhotoIcon, Images,
+  LockKeyhole, ScanFace, Sparkles, Sun, WandSparkles,
 } from 'lucide-react-native';
 import { Button, Text } from '../components/ui';
 import { CAPTURE_STEPS, formatNumber, KIND_LABELS, type AnalysisKind } from '../data';
-import { colors, fonts, shadows } from '../theme';
+import { colors, glass, radius } from '../theme';
+import { PhoneVerification } from './PhoneVerification';
 
-type Stage = 'phone' | 'otp' | 'type' | 'photo' | 'review' | 'processing' | 'retake';
+type Stage = 'type' | 'photo' | 'review' | 'processing' | 'retake';
 type Photo = { uri: string; canAssess: boolean };
 
 type Props = {
-  onComplete: (kind: AnalysisKind, photos: Partial<Record<string, string>>) => void;
+  verified: boolean;
+  onComplete: (kind: AnalysisKind, photos: Partial<Record<string, string>>) => Promise<void>;
   onExit: () => void;
 };
 
@@ -34,13 +34,11 @@ const pickerOptions: ImagePicker.ImagePickerOptions = {
   allowsEditing: false,
   exif: false,
   quality: 0.8,
+  preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
 };
 const kinds: AnalysisKind[] = ['skin', 'hair'];
 const choiceLabels = { skin: 'پوست', hair: 'مو' };
-const demoCode = '123456';
 const stageTitles: Record<Stage, string> = {
-  phone: 'ورود',
-  otp: 'تأیید شماره',
   type: 'نوع آنالیز',
   photo: 'ثبت تصاویر',
   review: 'مرور تصاویر',
@@ -48,25 +46,8 @@ const stageTitles: Record<Stage, string> = {
   retake: 'پردازش تصاویر',
 };
 
-function normalizeDigits(value: string) {
-  return value.replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
-    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
-}
-
-function displayDigits(value: string) {
-  return value.replace(/\d/g, (digit) => formatNumber(Number(digit)));
-}
-
-function normalizePhone(value: string) {
-  const local = normalizeDigits(value).replace(/[\s()-]/g, '')
-    .replace(/^(?:\+98|0098|98)(?=9)/, '0');
-  return /^09\d{9}$/.test(local) ? local : null;
-}
-
-export function CaptureScreen({ onComplete, onExit }: Props) {
-  const [stage, setStage] = useState<Stage>('phone');
-  const [phone, setPhone] = useState('');
-  const [otp, setOtp] = useState('');
+export function CaptureScreen({ verified, onComplete, onExit }: Props) {
+  const [stage, setStage] = useState<Stage>('type');
   const [kind, setKind] = useState<AnalysisKind>('skin');
   const [selectedKind, setSelectedKind] = useState<AnalysisKind>();
   const [index, setIndex] = useState(0);
@@ -101,33 +82,14 @@ export function CaptureScreen({ onComplete, onExit }: Props) {
         const photo = photos[id];
         if (photo) submitted[id] = photo.uri;
       });
-      onComplete(kind, submitted);
+      void onComplete(kind, submitted).catch((error: unknown) => {
+        processing.current = false;
+        setNotice(error instanceof Error ? error.message : 'ذخیرهٔ گزارش انجام نشد. دوباره تلاش کنید.');
+        setStage('review');
+      });
     }, 1400);
     return () => clearTimeout(timeout);
   }, [invalidStep, kind, onComplete, photos, stage, steps]);
-
-  function submitPhone() {
-    const normalized = normalizePhone(phone);
-    if (!normalized) {
-      setNotice('یک شماره موبایل معتبر ایران وارد کنید، مثل ۰۹۱۲۳۴۵۶۷۸۹.');
-      return;
-    }
-    Keyboard.dismiss();
-    setPhone(normalized);
-    setOtp('');
-    setNotice('');
-    setStage('otp');
-  }
-
-  function submitOtp() {
-    if (otp !== demoCode) {
-      setNotice('کد درست نیست. برای این نسخه از کد آزمایشی ۱۲۳۴۵۶ استفاده کنید.');
-      return;
-    }
-    Keyboard.dismiss();
-    setNotice('');
-    setStage('type');
-  }
 
   function begin() {
     if (!selectedKind) return;
@@ -140,18 +102,13 @@ export function CaptureScreen({ onComplete, onExit }: Props) {
   }
 
   function goBack() {
+    if (stage === 'processing') return;
     setNotice('');
-    if (stage === 'phone') {
-      Keyboard.dismiss();
+    if (stage === 'type') {
       onExit();
       return;
     }
-    if (stage === 'otp' || stage === 'type') {
-      Keyboard.dismiss();
-      setStage(stage === 'otp' ? 'phone' : 'otp');
-      return;
-    }
-    if (stage === 'processing' || stage === 'retake' || (stage === 'photo' && returnToReview)) {
+    if (stage === 'retake' || (stage === 'photo' && returnToReview)) {
       processing.current = false;
       setStage('review');
       return;
@@ -193,17 +150,24 @@ export function CaptureScreen({ onComplete, onExit }: Props) {
         : ImagePicker.launchImageLibraryAsync(pickerOptions));
       if (result.canceled || !result.assets[0]) return;
       const image = result.assets[0];
+      setPicking(true);
+      // Normalize iPhone HEIC and other picker formats, reduce upload size and omit EXIF.
+      const context = ImageManipulator.manipulate(image.uri, { maxWidth: 1600, maxHeight: 1600 });
+      const rendered = await context.renderAsync();
+      let normalized;
+      try { normalized = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.82 }); }
+      finally { rendered.release(); context.release(); }
       setPhotos((previous) => ({
         ...previous,
         [step.id]: {
-          uri: image.uri,
-          canAssess: Math.min(image.width || 320, image.height || 320) >= 320,
+          uri: normalized.uri,
+          canAssess: Math.min(normalized.width, normalized.height) >= 320,
         },
       }));
     } catch {
       setNotice('باز کردن عکس ممکن نبود. دوباره تلاش کنید یا یک عکس دیگر انتخاب کنید.');
     } finally {
-      if (Platform.OS !== 'web') setPicking(false);
+      setPicking(false);
     }
   }
 
@@ -230,21 +194,33 @@ export function CaptureScreen({ onComplete, onExit }: Props) {
     setStage('processing');
   }
 
+  if (!verified) {
+    return (
+      <PhoneVerification
+        onVerified={() => {}}
+        onExit={onExit}
+        description="برای شروع آنالیز، شماره موبایل خود را وارد کنید."
+      />
+    );
+  }
+
   return (
-    <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View style={styles.page}>
       <View style={styles.header}>
-        <View style={styles.headerEnd}>
-          {showKind && <Text variant="caption" color={colors.accentDark}>{KIND_LABELS[kind]}</Text>}
-        </View>
-        <Text variant="label" style={styles.centered}>{stageTitles[stage]}</Text>
+        <Text variant="caption" color={colors.muted}>
+          {showKind ? KIND_LABELS[kind] : stageTitles[stage]}
+        </Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="بازگشت"
+          accessibilityState={{ disabled: stage === 'processing' }}
+          disabled={stage === 'processing'}
           onPress={goBack}
           hitSlop={8}
           style={({ pressed }) => [styles.back, pressed && styles.pressed]}
         >
           <ArrowRight size={21} color={colors.ink} strokeWidth={1.8} />
+          <Text variant="caption">بازگشت</Text>
         </Pressable>
       </View>
 
@@ -255,67 +231,6 @@ export function CaptureScreen({ onComplete, onExit }: Props) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {stage === 'phone' && (
-          <>
-            <View style={styles.authBadge}><Smartphone size={30} color={colors.accentDark} strokeWidth={1.55} /></View>
-            <View style={styles.intro}>
-              <Text variant="title" accessibilityRole="header">شماره موبایل خود را وارد کنید</Text>
-              <Text color={colors.muted}>برای شروع آنالیز، شماره موبایل خود را وارد کنید.</Text>
-            </View>
-            <View style={styles.field}>
-              <Text variant="label">شماره موبایل</Text>
-              <TextInput
-                accessibilityLabel="شماره موبایل"
-                autoComplete="tel"
-                inputMode="tel"
-                keyboardType="phone-pad"
-                maxLength={24}
-                returnKeyType="next"
-                placeholder="۰۹۱۲۳۴۵۶۷۸۹"
-                placeholderTextColor={colors.muted}
-                value={phone}
-                onChangeText={(value) => { setPhone(value); setNotice(''); }}
-                onSubmitEditing={submitPhone}
-                style={styles.input}
-              />
-            </View>
-          </>
-        )}
-
-        {stage === 'otp' && (
-          <>
-            <View style={styles.authBadge}><KeyRound size={30} color={colors.accentDark} strokeWidth={1.55} /></View>
-            <View style={styles.intro}>
-              <Text variant="title" accessibilityRole="header">کد تأیید را وارد کنید</Text>
-              <Text color={colors.muted}>مرحلهٔ تأیید شمارهٔ {displayDigits(phone)}</Text>
-            </View>
-            <View style={styles.field}>
-              <Text variant="label">کد تأیید شش‌رقمی</Text>
-              <TextInput
-                accessibilityLabel="کد تأیید شش‌رقمی"
-                autoComplete="off"
-                inputMode="numeric"
-                keyboardType="number-pad"
-                maxLength={6}
-                returnKeyType="next"
-                placeholder="۰۰۰۰۰۰"
-                placeholderTextColor={colors.muted}
-                value={displayDigits(otp)}
-                onChangeText={(value) => {
-                  setOtp(normalizeDigits(value).replace(/\D/g, '').slice(0, 6));
-                  setNotice('');
-                }}
-                onSubmitEditing={submitOtp}
-                style={[styles.input, styles.otpInput]}
-              />
-            </View>
-            <View style={styles.footnote}>
-              <KeyRound size={17} strokeWidth={1.7} color={colors.accentDark} />
-              <Text variant="caption" color={colors.accentDark} style={styles.expand}>کد این نسخهٔ آزمایشی ۱۲۳۴۵۶ است.</Text>
-            </View>
-          </>
-        )}
-
         {stage === 'type' && (
           <>
             <View style={styles.intro}>
@@ -355,7 +270,7 @@ export function CaptureScreen({ onComplete, onExit }: Props) {
             <View style={styles.footnote}>
               <LockKeyhole size={17} strokeWidth={1.7} color={colors.accentDark} />
               <Text variant="caption" color={colors.muted} style={styles.expand}>
-                عکس‌ها روی همین دستگاه می‌مانند. گزارش این نسخه با داده‌های آزمایشی ساخته می‌شود.
+                عکس‌ها در حساب شما ذخیره می‌شوند و برای ادمین‌های مجاز قابل مشاهده‌اند. گزارش این نسخه با داده‌های آزمایشی ساخته می‌شود.
               </Text>
             </View>
           </>
@@ -365,20 +280,28 @@ export function CaptureScreen({ onComplete, onExit }: Props) {
           <>
             <View
               accessible
+              accessibilityRole="progressbar"
               accessibilityLabel={`مرحلهٔ ${formatNumber(index + 1)} از ${formatNumber(steps.length)}`}
-              style={styles.progress}
+              accessibilityValue={{ min: 1, now: index + 1, max: steps.length }}
+              style={styles.progressRow}
             >
-              {steps.map(({ id }, position) => (
-                <View
-                  key={id}
-                  style={[styles.progressPart, (position <= index || Boolean(photos[id])) && styles.progressFilled]}
-                />
-              ))}
-            </View>
-            <View style={styles.intro}>
-              <Text variant="caption" color={colors.accentDark}>
+              <View style={styles.progress}>
+                {steps.map(({ id }, position) => (
+                  <View
+                    key={id}
+                    style={[
+                      styles.progressPart,
+                      Boolean(photos[id]) && styles.progressDone,
+                      position === index && styles.progressCurrent,
+                    ]}
+                  />
+                ))}
+              </View>
+              <Text variant="caption" color={colors.muted}>
                 مرحلهٔ {formatNumber(index + 1)} از {formatNumber(steps.length)}
               </Text>
+            </View>
+            <View style={[styles.intro, styles.photoIntro]}>
               <Text variant="title" accessibilityRole="header">{step.title}</Text>
               <Text color={colors.muted}>{step.guide}</Text>
             </View>
@@ -400,9 +323,10 @@ export function CaptureScreen({ onComplete, onExit }: Props) {
                 </>
               ) : (
                 <>
-                  <View pointerEvents="none" style={styles.frame} />
-                  <View style={styles.reticleBadge}><Focus size={36} color={colors.accentDark} strokeWidth={1.45} /></View>
-                  <Text variant="caption" color={colors.accentDark}>کادر ثبت {step.title}</Text>
+                  <View style={styles.reticle} pointerEvents="none">
+                    <PhotoIcon size={38} color={colors.accentDark} strokeWidth={1.5} />
+                  </View>
+                  <Text color={colors.muted} style={styles.centered}>عکس بگیرید یا از گالری انتخاب کنید.</Text>
                 </>
               )}
             </View>
@@ -432,7 +356,7 @@ export function CaptureScreen({ onComplete, onExit }: Props) {
               {steps.map(({ id, title: area }, position) => {
                 const photo = photos[id];
                 return (
-                  <View key={id} style={styles.reviewRow}>
+                  <View key={id} style={[styles.reviewRow, position > 0 && styles.reviewDivider]}>
                     <View style={styles.thumbnail}>
                       {photo ? (
                         <Image
@@ -483,7 +407,7 @@ export function CaptureScreen({ onComplete, onExit }: Props) {
         )}
 
         {notice.length > 0 && (
-          <View accessibilityLiveRegion="polite" style={styles.footnote}>
+          <View accessibilityLiveRegion="polite" style={[styles.footnote, styles.statusNote]}>
             <CircleAlert color={colors.accentDark} size={18} />
             <Text variant="caption" color={colors.accentDark} style={styles.expand}>{notice}</Text>
           </View>
@@ -492,12 +416,6 @@ export function CaptureScreen({ onComplete, onExit }: Props) {
 
       {stage !== 'processing' && (
         <View style={styles.footer}>
-          {stage === 'phone' && (
-            <Button title="بعدی" icon={ChevronLeft} disabled={!phone.trim()} onPress={submitPhone} />
-          )}
-          {stage === 'otp' && (
-            <Button title="بعدی" icon={ChevronLeft} disabled={otp.length !== 6} onPress={submitOtp} />
-          )}
           {stage === 'type' && (
             <Button title="بعدی" icon={ChevronLeft} disabled={!selectedKind} onPress={begin} />
           )}
@@ -517,97 +435,78 @@ export function CaptureScreen({ onComplete, onExit }: Props) {
           )}
         </View>
       )}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1, minHeight: 0, width: '100%', maxWidth: 460, alignSelf: 'center' },
   header: {
-    minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 22, borderBottomWidth: 1, borderBottomColor: colors.border,
+    minHeight: 55, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: 18,
   },
-  headerEnd: { width: 82, alignItems: 'flex-start' },
-  back: {
-    width: 40, height: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface,
-    borderRadius: 16, borderWidth: 1, borderColor: colors.border, marginLeft: 42,
-  },
+  back: { minHeight: 44, flexDirection: 'row-reverse', alignItems: 'center', gap: 7 },
   pressed: { opacity: 0.72 },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 22, paddingTop: 24, paddingBottom: 22, gap: 16 },
-  intro: { gap: 4 },
-  authBadge: {
-    width: 61, height: 61, borderRadius: 21, alignSelf: 'flex-end',
-    backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center',
-  },
-  field: { gap: 8, marginTop: 7 },
-  input: {
-    minHeight: 58, paddingHorizontal: 14, paddingVertical: 8, fontSize: 20, fontFamily: fonts.medium,
-    backgroundColor: colors.surface, borderRadius: 17, color: colors.ink, borderWidth: 1,
-    borderColor: colors.pink, textAlign: 'left', writingDirection: 'ltr',
-  },
-  otpInput: { fontSize: 26, letterSpacing: 7, textAlign: 'center' },
-  selection: { gap: 12, marginTop: 4 },
+  content: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 22, gap: 17 },
+  intro: { gap: 6 },
+  selection: { gap: 10, marginTop: 3 },
   typeCard: {
-    minHeight: 87, flexDirection: 'row-reverse', alignItems: 'center', gap: 13, padding: 14,
-    borderRadius: 23, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
-    ...shadows.card,
+    minHeight: 78, flexDirection: 'row-reverse', alignItems: 'center', gap: 12, padding: 13,
+    ...glass.panel, borderRadius: radius.lg,
   },
-  selectedType: { backgroundColor: colors.blush, borderColor: colors.accent },
+  selectedType: { ...glass.tint, borderColor: colors.accent },
   typeIcon: {
-    width: 50, height: 50, borderRadius: 16, backgroundColor: colors.blush,
+    width: 44, height: 44, borderRadius: radius.sm, backgroundColor: colors.blush,
     alignItems: 'center', justifyContent: 'center',
   },
   typeCopy: { flex: 1, gap: 1 },
   radio: {
-    width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
+    width: 23, height: 23, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
     borderWidth: 1, borderColor: colors.pink, backgroundColor: colors.surface,
   },
   selectedRadio: { backgroundColor: colors.accent, borderColor: colors.accent },
   expand: { flex: 1, minWidth: 0 },
   footnote: {
-    flexDirection: 'row-reverse', alignItems: 'center', gap: 9, paddingHorizontal: 12,
-    paddingVertical: 10, borderRadius: 14, backgroundColor: colors.blush,
+    flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 8, paddingVertical: 3,
   },
-  progress: { flexDirection: 'row-reverse', gap: 7 },
-  progressPart: { flex: 1, height: 4, borderRadius: 8, backgroundColor: colors.border },
-  progressFilled: { backgroundColor: colors.accent },
+  statusNote: { ...glass.tint, paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.sm },
+  progressRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 14 },
+  progress: { flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
+  progressPart: { flex: 1, height: 8, borderRadius: 6, backgroundColor: colors.blush },
+  progressDone: { backgroundColor: colors.pink },
+  progressCurrent: { backgroundColor: colors.accent },
+  photoIntro: { marginTop: 7 },
   preview: {
-    width: '100%', height: 235, alignItems: 'center', justifyContent: 'center', gap: 10,
-    overflow: 'hidden', borderRadius: 23, backgroundColor: colors.blush, ...shadows.card,
+    width: '100%', aspectRatio: 1.42, maxHeight: 300, alignItems: 'center', justifyContent: 'center', gap: 13,
+    ...glass.tint, overflow: 'hidden', borderRadius: radius.lg,
   },
   image: { width: '100%', height: '100%' },
-  frame: {
-    position: 'absolute', top: 20, bottom: 20, left: 28, right: 28,
-    borderWidth: 1, borderStyle: 'dashed', borderColor: colors.pink, borderRadius: 19,
-  },
-  reticleBadge: {
-    width: 65, height: 65, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.surface,
+  reticle: {
+    width: 99, height: 100, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.accent,
+    borderRadius: radius.md, alignItems: 'center', justifyContent: 'center',
   },
   imageLabel: {
     position: 'absolute', right: 12, bottom: 12, flexDirection: 'row-reverse', alignItems: 'center',
-    gap: 6, paddingVertical: 4, paddingHorizontal: 9, borderRadius: 12, backgroundColor: colors.surface,
+    ...glass.panel, gap: 6, paddingVertical: 4, paddingHorizontal: 9, borderRadius: 12,
   },
   photoActions: { flexDirection: 'row-reverse', gap: 10 },
   reviewList: {
-    backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1,
-    borderRadius: 20, paddingHorizontal: 12, paddingVertical: 4,
+    ...glass.panel,
+    borderRadius: radius.lg, paddingHorizontal: 12, paddingVertical: 4,
   },
   reviewRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingVertical: 10 },
+  reviewDivider: { borderTopWidth: 1, borderTopColor: colors.border },
   thumbnail: {
-    width: 53, height: 54, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.blush, overflow: 'hidden', borderRadius: 12,
+    width: 49, height: 49, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.blush, overflow: 'hidden', borderRadius: radius.sm,
   },
-  replace: { minHeight: 44, backgroundColor: colors.blush, paddingHorizontal: 10, borderRadius: 12, justifyContent: 'center' },
-  processing: { alignItems: 'center', gap: 14, paddingHorizontal: 10, paddingVertical: 60 },
+  replace: { minHeight: 44, paddingHorizontal: 9, justifyContent: 'center' },
+  processing: { alignItems: 'center', gap: 14, paddingHorizontal: 10, paddingVertical: 54 },
   centered: { textAlign: 'center' },
   processingIcon: {
-    alignItems: 'center', justifyContent: 'center', width: 75, height: 75,
-    borderRadius: 27, backgroundColor: colors.blush, marginBottom: 7,
+    alignItems: 'center', justifyContent: 'center', width: 67, height: 67,
+    ...glass.tint, borderRadius: radius.lg, marginBottom: 5,
   },
-  footer: {
-    paddingHorizontal: 22, paddingTop: 12, paddingBottom: 13,
-    borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.background,
-  },
+  footer: { ...glass.panel, marginHorizontal: 10, marginBottom: 7, padding: 7, borderRadius: radius.lg },
 });

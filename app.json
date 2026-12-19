@@ -39,7 +39,8 @@
           "cameraPermission": "لیزانا برای ثبت عکس‌های آنالیز به دسترسی به دوربین نیاز دارد.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-secure-store"
     ]
   }
 }

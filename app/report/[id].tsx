@@ -10,6 +10,7 @@ export default function ReportDetails() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { reports } = useReports();
   const report = reports.find((item) => item.id === id);
+  const canCompare = report && reports.some((item) => item.kind === report.kind && item.id !== report.id);
   const history = () => router.replace('/history');
   const back = () => router.canGoBack() ? router.back() : history();
 
@@ -19,7 +20,7 @@ export default function ReportDetails() {
       {report ? (
         <ReportScreen
           report={report}
-          onCompare={(first) => router.push({ pathname: '/compare', params: { first } })}
+          onCompare={canCompare ? () => router.push({ pathname: '/compare', params: { first: report.id } }) : undefined}
           onHistory={history}
         />
       ) : (

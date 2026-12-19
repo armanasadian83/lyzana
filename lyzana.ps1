@@ -1,9 +1,10 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Preview', 'Phone', 'Install', 'Check', 'Export')]
+    [ValidateSet('Preview', 'Phone', 'Backend', 'Install', 'Check', 'Export')]
     [string]$Task = 'Preview',
     [ValidateRange(1, 65535)]
-    [int]$Port = 8081
+    [int]$Port = 8081,
+    [string]$ApiUrl
 )
 
 $ErrorActionPreference = 'Stop'
@@ -35,12 +36,25 @@ $env:npm_config_update_notifier = 'false'
 Push-Location -LiteralPath $PSScriptRoot
 try {
     switch ($Task) {
+        'Backend' { & (Join-Path $PSScriptRoot 'server.ps1') -Task Start }
         'Preview' {
             Write-Host "Open http://localhost:$Port in your browser when Expo is ready."
             $env:EXPO_OFFLINE = '1'
             & node node_modules/expo/bin/cli start --localhost --port $Port
         }
-        'Phone' { & node node_modules/expo/bin/cli start --go --lan --port $Port }
+        'Phone' {
+            if (-not $ApiUrl) {
+                $network = Get-NetIPConfiguration | Where-Object {
+                    $_.IPv4Address -and $_.NetAdapter.Status -eq 'Up' -and $_.IPv4DefaultGateway
+                } | Sort-Object @{ Expression = { if ($_.InterfaceAlias -match 'Wi-Fi|Wireless|WLAN') { 0 } else { 1 } } }
+                $address = $network | Select-Object -First 1 -ExpandProperty IPv4Address | Select-Object -First 1 -ExpandProperty IPAddress
+                if (-not $address) { throw 'A local network address is required. Pass -ApiUrl http://YOUR_PC_IP:4000.' }
+                $ApiUrl = 'http://' + $address + ':4000'
+            }
+            $env:EXPO_PUBLIC_API_URL = $ApiUrl
+            Write-Host ('Lyzana API for this phone session: ' + $ApiUrl)
+            & node node_modules/expo/bin/cli start --go --lan --port $Port
+        }
         'Install' { & npm.cmd ci --prefer-offline --no-audit --no-fund }
         'Check' { & npm.cmd run typecheck }
         'Export' { & npm.cmd run export:web }

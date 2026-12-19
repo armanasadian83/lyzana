@@ -1,21 +1,44 @@
 import { useFonts, Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_700Bold } from '@expo-google-fonts/vazirmatn';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AuthProvider, useAuth } from '../src/auth-context';
 import { ReportsProvider, useReports } from '../src/reports-context';
 import { colors } from '../src/theme';
 
 function AppNavigator() {
   const [loaded, fontError] = useFonts({ Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_700Bold });
-  const { ready } = useReports();
+  const { ready: reportsReady } = useReports();
+  const { ready: authReady } = useAuth();
+  const started = useRef(false);
+  const pending = (!loaded && !fontError) || !reportsReady || !authReady;
 
-  if ((!loaded && !fontError) || !ready) {
+  useEffect(() => {
+    if (!pending) started.current = true;
+  }, [pending]);
+
+  if (pending && !started.current) {
     return <View style={styles.loading}><ActivityIndicator color={colors.accent} accessibilityLabel="در حال بارگذاری" /></View>;
   }
 
-  return <Stack screenOptions={{ headerShown: false, animation: 'none', contentStyle: { backgroundColor: colors.background } }} />;
+  // Preserve the active route when login starts loading this account's reports.
+  // Removing Stack here resets the capture walkthrough to the home screen.
+  return (
+    <View style={styles.container}>
+      <View
+        style={styles.container}
+        pointerEvents={pending ? 'none' : 'auto'}
+        accessibilityElementsHidden={pending}
+        importantForAccessibility={pending ? 'no-hide-descendants' : 'auto'}
+        aria-hidden={pending}
+      >
+        <Stack screenOptions={{ headerShown: false, animation: 'none', contentStyle: { backgroundColor: colors.background } }} />
+      </View>
+      {pending && <View style={[styles.loading, StyleSheet.absoluteFill]}><ActivityIndicator color={colors.accent} accessibilityLabel="در حال بارگذاری" /></View>}
+    </View>
+  );
 }
 
 export default function RootLayout() {
@@ -27,15 +50,18 @@ export default function RootLayout() {
   }, []);
   return (
     <SafeAreaProvider>
-      <ReportsProvider>
-        <StatusBar style="dark" />
-        <AppNavigator />
-      </ReportsProvider>
+      <AuthProvider>
+        <ReportsProvider>
+          <StatusBar style="dark" />
+          <AppNavigator />
+        </ReportsProvider>
+      </AuthProvider>
     </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
+  container: { flex: 1 },
   loading: { flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' },
 });
 
