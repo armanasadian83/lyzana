@@ -14,6 +14,7 @@ const config = {
   agentRules: false,
   experimental: { agentUpgrade: false },
   devIndicators: false,
+  poweredByHeader: false,
   outputFileTracingRoot: repositoryRoot,
   images: { disableStaticImages: true },
   env: { NEXT_PUBLIC_LYZANA_WEB: '1' },
@@ -21,6 +22,16 @@ const config = {
     'react-native-web', 'react-native-svg', 'react-native-safe-area-context', 'lucide-react-native',
     'expo-linear-gradient', 'expo-modules-core', 'expo-crypto', 'expo-secure-store',
   ],
+  async headers() {
+    return [{
+      source: '/:path*',
+      headers: [
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" },
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'same-origin' },
+      ],
+    }];
+  },
   async rewrites() {
     return [
       { source: '/api/health', destination: `${api.origin}/health` },

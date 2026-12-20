@@ -13,7 +13,7 @@ import { useAuth } from "../auth";
 
 export function Dashboard({ refresh }: { refresh: number }) {
   const { admin } = useAuth();
-  const { data, loading, error, reload } = useApi<Overview>(
+  const { data, loading, refreshing, error, reload } = useApi<Overview>(
     "/v1/admin/overview",
     refresh,
   );
@@ -36,7 +36,7 @@ export function Dashboard({ refresh }: { refresh: number }) {
       ) : (
         data && (
           <>
-            <div className="dashboard-overview">
+            <div className="dashboard-overview" aria-busy={refreshing}>
               <section className="welcome-card">
                 <h2>{admin?.displayName || 'مدیر لیزانا'}، خوش آمدید</h2>
                 <p>کاربران، درخواست‌های آنالیز و گزارش‌های ثبت‌شده را از اینجا مدیریت کنید.</p>

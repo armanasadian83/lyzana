@@ -92,12 +92,36 @@ const reportSelect = `SELECT r.id, r.analysis_id AS "analysisId", a.user_id AS "
   r.report->>'summary' AS summary, a.source, r.created_at AS "createdAt" FROM lyzana_reports r
   JOIN lyzana_analyses a ON a.id = r.analysis_id JOIN lyzana_users u ON u.id = a.user_id`;
 
+type ReportRow = {
+  id: string;
+  analysisId: string;
+  kind: Kind;
+  report: Record<string, unknown>;
+  createdAt: Date | string;
+  photos: { id: string; areaId: string }[];
+};
+
+const ownedReportSelect = `SELECT r.id, a.id AS "analysisId", a.kind, r.report, r.created_at AS "createdAt",
+  COALESCE((
+    SELECT json_agg(json_build_object('id', p.id, 'areaId', p.area_id) ORDER BY p.created_at, p.id)
+    FROM lyzana_analysis_photos p WHERE p.analysis_id = a.id AND p.deleted_at IS NULL
+  ), '[]'::json) AS photos
+  FROM lyzana_reports r JOIN lyzana_analyses a ON a.id = r.analysis_id
+  WHERE a.user_id = $1 AND a.deleted_at IS NULL AND r.deleted_at IS NULL`;
+
+function formatReport(row: ReportRow) {
+  return {
+    id: row.id, kind: row.kind, createdAt: new Date(row.createdAt).getTime(), ...row.report,
+    photos: row.photos.map((photo) => ({ ...photo, contentUrl: `/v1/analyses/${row.analysisId}/photos/${photo.id}/content` })),
+  };
+}
+
 async function getReport(pool: Pool, analysisId: string, userId: string) {
-  const result = await pool.query(`SELECT r.id, a.kind, r.report, r.created_at AS "createdAt" FROM lyzana_reports r JOIN lyzana_analyses a ON a.id = r.analysis_id JOIN lyzana_users u ON u.id = a.user_id WHERE a.id = $1 AND a.user_id = $2 AND u.deleted_at IS NULL AND a.deleted_at IS NULL AND r.deleted_at IS NULL`, [analysisId, userId]);
+  const result = await pool.query<ReportRow>(`${ownedReportSelect} AND a.id = $2
+    AND EXISTS (SELECT 1 FROM lyzana_users WHERE id = $1 AND deleted_at IS NULL)`, [userId, analysisId]);
   const row = result.rows[0];
   if (!row) throw notFound();
-  const photos = await pool.query(`SELECT id, area_id AS "areaId" FROM lyzana_analysis_photos WHERE analysis_id = $1 AND deleted_at IS NULL ORDER BY created_at`, [analysisId]);
-  return { id: row.id, kind: row.kind, createdAt: new Date(row.createdAt).getTime(), ...row.report, photos: photos.rows.map((photo) => ({ ...photo, contentUrl: `/v1/analyses/${analysisId}/photos/${photo.id}/content` })) };
+  return formatReport(row);
 }
 async function sendPhoto(pool: Pool, photoId: string, mode: string, userId?: string) {
   const photo = await pool.query(`SELECT p.file_key, p.content_type FROM lyzana_analysis_photos p JOIN lyzana_analyses a ON a.id = p.analysis_id JOIN lyzana_users u ON u.id = a.user_id WHERE p.id = $1 AND u.auth_mode = $2 AND p.deleted_at IS NULL AND a.deleted_at IS NULL AND u.deleted_at IS NULL AND ($3::uuid IS NULL OR u.id = $3)`, [photoId, mode, userId ?? null]);
@@ -118,12 +142,16 @@ export function createAnalysisRouter(pool: Pool, config: ServerConfig) {
   });
   router.get('/', async (_req, res) => {
     const userId = res.locals.account.id;
-    const user = await pool.query('SELECT free_analysis_used FROM lyzana_users WHERE id = $1 AND deleted_at IS NULL', [userId]);
-    if (!user.rows[0]) throw new ApiError(401, 'unauthorized', 'برای ادامه وارد حساب کاربری شوید.');
-    const analyses = await pool.query('SELECT analysis_id FROM lyzana_reports r JOIN lyzana_analyses a ON a.id = r.analysis_id JOIN lyzana_users u ON u.id = a.user_id WHERE a.user_id = $1 AND r.deleted_at IS NULL AND a.deleted_at IS NULL AND u.deleted_at IS NULL ORDER BY r.created_at DESC LIMIT 100', [userId]);
-    const reports = [];
-    for (const analysis of analyses.rows) reports.push(await getReport(pool, analysis.analysis_id, userId));
-    res.json({ reports, freeAnalysisUsed: user.rows[0].free_analysis_used });
+    const history = await pool.query<{ freeAnalysisUsed: boolean; reports: ReportRow[] }>(`
+      SELECT u.free_analysis_used AS "freeAnalysisUsed",
+        COALESCE((
+          SELECT json_agg(recent ORDER BY recent."createdAt" DESC, recent.id DESC)
+          FROM (${ownedReportSelect} ORDER BY r.created_at DESC, r.id DESC LIMIT 100) recent
+        ), '[]'::json) AS reports
+      FROM lyzana_users u WHERE u.id = $1 AND u.deleted_at IS NULL`, [userId]);
+    const row = history.rows[0];
+    if (!row) throw new ApiError(401, 'unauthorized', 'برای ادامه وارد حساب کاربری شوید.');
+    res.json({ reports: row.reports.map(formatReport), freeAnalysisUsed: row.freeAnalysisUsed });
   });
   router.post('/', async (req, res) => {
     const clientId = id(req.body?.clientId);

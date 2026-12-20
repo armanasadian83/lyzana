@@ -23,9 +23,9 @@ import { number, statusLabel } from "../format";
 
 export function useApi<T>(path: string, refresh = 0) {
   const { token, invalidate } = useAuth();
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [snapshot, setSnapshot] = useState(() => ({
+    path, token, data: null as T | null, error: "", pending: true,
+  }));
   const [revision, setRevision] = useState(0);
   const reload = useCallback(() => setRevision((n) => n + 1), []);
   useEffect(() => {
@@ -35,30 +35,40 @@ export function useApi<T>(path: string, refresh = 0) {
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
-    setLoading(true);
-    setError("");
-    setData(null);
+    // Keep an authorized view mounted during refresh, never across paths or sessions.
+    setSnapshot((previous) => ({
+      path, token, data: previous.path === path && previous.token === token ? previous.data : null,
+      error: "", pending: true,
+    }));
     request<T>(path, { token, signal: controller.signal })
       .then((result) => {
-        if (active) setData(result);
+        if (active) setSnapshot({ path, token, data: result, error: "", pending: false });
       })
       .catch((e) => {
         if (!active || controller.signal.aborted) return;
         if (e instanceof ApiError && [401, 403].includes(e.status)) {
+          setSnapshot({ path, token, data: null, error: "", pending: false });
           invalidate();
           return;
         }
-        setError(e instanceof Error ? e.message : "دریافت اطلاعات انجام نشد.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+        setSnapshot((previous) => ({
+          path, token, data: previous.path === path && previous.token === token ? previous.data : null,
+          error: e instanceof Error ? e.message : "دریافت اطلاعات انجام نشد.", pending: false,
+        }));
       });
     return () => {
       active = false;
       controller.abort();
     };
   }, [path, token, invalidate, refresh, revision]);
-  return { data, error, loading, reload };
+  // Effects run after render; mask the old identity immediately on a route/session change.
+  const current = snapshot.path === path && snapshot.token === token;
+  const data = current ? snapshot.data : null;
+  const pending = !current || snapshot.pending;
+  return {
+    data, error: current ? snapshot.error : "", loading: pending && data === null,
+    refreshing: pending && data !== null, reload,
+  };
 }
 
 export function usePageBounds(data: { total: number; pageSize: number } | null, page: number, setPage: (page: number) => void) {

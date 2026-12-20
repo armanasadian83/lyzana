@@ -132,8 +132,7 @@ test('mobile reports and photos persist once and admin reads are private and mod
     assert.equal((await upload('part')).status, 409);
     const mine = await (await request('/v1/analyses', 'GET', undefined, account.token)).json();
     assert.equal(mine.freeAnalysisUsed, true);
-    assert.equal(mine.reports[0].id, saved.report.id);
-    assert.deepEqual(mine.reports[0].issues, document.issues);
+    assert.deepEqual(mine.reports, [saved.report]);
     const theirs = await (await request('/v1/analyses', 'GET', undefined, other.token)).json();
     assert.deepEqual(theirs, { reports: [], freeAnalysisUsed: false });
     assert.equal((await request('/v1/analyses', 'POST', { kind: 'skin', clientId: randomUUID() }, account.token)).status, 402);

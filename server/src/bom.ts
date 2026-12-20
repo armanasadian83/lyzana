@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Router, type Request, type Response } from 'express';
+import express, { Router, type Request, type Response } from 'express';
 import type { Pool, PoolClient } from 'pg';
 import { ApiError } from './api-error.js';
 import { normalizeSearch, queryString, searchSql } from './admin-list.js';
@@ -157,6 +157,16 @@ export function createBomRouter(pool: Pool, config: ServerConfig) {
     });
   }
 
+  router.post('/bom/google/downloads/import', express.json({ limit: '1.5mb' }), async (req, res) => {
+    const result = await mutate(res, async (db, actor) => {
+      const imported = await importGooglePlayDownloads(db, mode, actor, req.body);
+      await audit(db, mode, actor, 'bom.google_downloads_imported', null, { imported: imported.imported });
+      return imported;
+    });
+    res.json(result);
+  });
+  router.use('/bom', express.json({ limit: '32kb' }));
+
   router.get('/bom/entries', async (req, res) => {
     const { from, to } = dateRange(req);
     const group = queryString(req, 'group'), currency = queryString(req, 'currency'), category = queryString(req, 'category');
@@ -239,14 +249,6 @@ export function createBomRouter(pool: Pool, config: ServerConfig) {
 
   router.get('/bom/google/downloads', async (_req, res) => {
     res.json(await readGooglePlayDownloads(pool, mode));
-  });
-  router.post('/bom/google/downloads/import', async (req, res) => {
-    const result = await mutate(res, async (db, actor) => {
-      const imported = await importGooglePlayDownloads(db, mode, actor, req.body);
-      await audit(db, mode, actor, 'bom.google_downloads_imported', null, { imported: imported.imported });
-      return imported;
-    });
-    res.json(result);
   });
 
   router.get('/bom/apple', async (_req, res) => {

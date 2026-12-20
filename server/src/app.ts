@@ -87,8 +87,7 @@ export function createApp(pool: Pool, config: ServerConfig) {
     next();
   });
   app.use(cors({ origin: [...config.corsOrigins], methods: ['GET', 'POST', 'PUT', 'PATCH'], allowedHeaders: ['Content-Type', 'Authorization'] }));
-  app.use('/v1/admin/bom/google/downloads/import', express.json({ limit: '1.5mb' }));
-  app.use('/v1/admin/bom', express.json({ limit: '32kb' }));
+  app.use('/v1/admin', createAdminRouter(pool, config));
   app.use(express.json({ limit: '8kb' }));
 
   app.get('/health', async (_req, res) => {
@@ -140,7 +139,6 @@ export function createApp(pool: Pool, config: ServerConfig) {
     res.status(204).end();
   });
 
-  app.use('/v1/admin', createAdminRouter(pool, config));
   app.use('/v1/analyses', createAnalysisRouter(pool, config));
 
   app.use((_req, _res, next) => {

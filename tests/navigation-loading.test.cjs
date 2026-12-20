@@ -23,7 +23,10 @@ function createHarness(platform, { ready = false, fonts = [true, null] } = {}) {
   const modules = {
     react: { useRef(initial) { return refs[hookIndex++] ??= { current: initial }; }, useEffect(effect) { effects.push(effect); } },
     'react/jsx-runtime': { jsx, jsxs: jsx },
-    '@expo-google-fonts/vazirmatn': { useFonts: () => fonts },
+    '@expo-google-fonts/vazirmatn/400Regular': { Vazirmatn_400Regular: 1 },
+    '@expo-google-fonts/vazirmatn/500Medium': { Vazirmatn_500Medium: 2 },
+    '@expo-google-fonts/vazirmatn/700Bold': { Vazirmatn_700Bold: 3 },
+    'expo-font': { useFonts: () => fonts },
     'expo-router': { Stack },
     'expo-splash-screen': { async preventAutoHideAsync() { splash.prevent++; }, async hideAsync() { splash.hide++; } },
     'expo-status-bar': {},

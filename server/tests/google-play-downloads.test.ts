@@ -65,9 +65,9 @@ test('owner Play downloads import is atomic, idempotent, package-scoped and mode
       const server = createApp(pool, configuration).listen(0, '127.0.0.1'); servers.push(server);
       await once(server, 'listening'); const address = server.address(); assert.ok(address && typeof address === 'object');
       const url = `http://127.0.0.1:${address.port}`;
-      return (path: string, method = 'GET', body?: object, token?: string) => fetch(url + '/v1/admin/' + path, {
-        method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: body && JSON.stringify(body),
+      return (path: string, method = 'GET', body?: object | string, token?: string) => fetch(url + '/v1/admin/' + path, {
+        method, headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: typeof body === 'string' ? body : body && JSON.stringify(body),
       });
     }
     const request = await serve(config);
@@ -90,6 +90,12 @@ test('owner Play downloads import is atomic, idempotent, package-scoped and mode
       assert.equal((await request(getPath, 'GET', undefined, token)).status, 403);
       assert.equal((await request(importPath, 'POST', { csv }, token)).status, 403);
     }
+    const incompleteJson = '{"csv":';
+    assert.equal((await request(importPath, 'POST', incompleteJson)).status, 401);
+    assert.equal((await request(importPath, 'POST', incompleteJson, editor)).status, 403);
+    const invalidJson = await request(importPath, 'POST', incompleteJson, owner);
+    assert.equal(invalidJson.status, 400);
+    assert.equal((await invalidJson.json()).error.code, 'invalid_json');
     const downloads = async (send = request, token = owner) => {
       const response = await send(getPath, 'GET', undefined, token);
       const body = await response.json(); assert.equal(response.status, 200, JSON.stringify(body)); return body;
@@ -124,7 +130,11 @@ test('owner Play downloads import is atomic, idempotent, package-scoped and mode
     ]) assert.equal((await request(importPath, 'POST', invalidBody, owner)).status, 400);
     assert.deepEqual(await downloads(), beforeInvalid);
     assert.equal((await request(importPath, 'POST', { csv: 'x'.repeat(MAX_GOOGLE_PLAY_CSV_BYTES + 1) }, owner)).status, 413);
+    const tooLarge = await request(importPath, 'POST', { csv: 'x'.repeat(1_600_000) }, owner);
+    assert.equal(tooLarge.status, 413);
+    assert.equal((await tooLarge.json()).error.code, 'body_too_large');
     assert.equal((await request('bom/google', 'PATCH', { notes: 'x'.repeat(40_000) }, owner)).status, 413);
+    assert.equal((await request('settings', 'PATCH', { appName: 'x'.repeat(9_000) }, owner)).status, 413);
 
     // A valid CSV larger than the other BOM endpoint limit uses its own body parser.
     const manyRows = Array.from({ length: 1_200 }, (_, index) => {

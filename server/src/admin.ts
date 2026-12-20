@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Router, type Response } from 'express';
+import express, { Router, type Response } from 'express';
 import type { Pool, PoolClient } from 'pg';
 import { ApiError } from './api-error.js';
 import { AuthService, lockUserIdentity } from './auth.js';
@@ -102,9 +102,10 @@ export function createAdminRouter(pool: Pool, config: ServerConfig) {
     next();
   });
 
+  router.use(createBomRouter(pool, config));
+  router.use(express.json({ limit: '8kb' }));
   router.use(createTrashRouter(pool, config));
   router.use(createUserDossierRouter(pool, config));
-  router.use(createBomRouter(pool, config));
 
   // Recheck the actor under the membership lock for each write, so concurrent revocation
   // cannot leave a previously authorized request able to change protected records.

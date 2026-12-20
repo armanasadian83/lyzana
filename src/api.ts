@@ -69,17 +69,32 @@ type RequestOptions = {
   method?: 'GET' | 'POST' | 'PATCH';
   token?: string;
   body?: Record<string, unknown>;
+  signal?: AbortSignal;
 };
 
-async function request(path: string, { method = 'GET', token, body }: RequestOptions = {}) {
-  if (!apiUrl) throw new ApiError(0, 'unconfigured', unavailable);
+function timedSignal(timeoutMs: number, parent?: AbortSignal) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), requestTimeoutMs);
+  const abort = () => controller.abort();
+  const timeout = setTimeout(abort, timeoutMs);
+  if (parent?.aborted) abort();
+  else parent?.addEventListener('abort', abort, { once: true });
+  return {
+    signal: controller.signal,
+    release() {
+      clearTimeout(timeout);
+      parent?.removeEventListener('abort', abort);
+    },
+  };
+}
+
+async function request(path: string, { method = 'GET', token, body, signal }: RequestOptions = {}) {
+  if (!apiUrl) throw new ApiError(0, 'unconfigured', unavailable);
+  const timing = timedSignal(requestTimeoutMs, signal);
 
   try {
     const response = await fetch(apiUrl + path, {
       method,
-      signal: controller.signal,
+      signal: timing.signal,
       cache: 'no-store',
       credentials: 'omit',
       headers: {
@@ -108,7 +123,7 @@ async function request(path: string, { method = 'GET', token, body }: RequestOpt
     if (error instanceof ApiError) throw error;
     throw new ApiError(0, 'connection_failed', connectionFailed);
   } finally {
-    clearTimeout(timeout);
+    timing.release();
   }
 }
 
@@ -171,36 +186,44 @@ function readReport(raw: unknown): SavedReport {
   return report as unknown as SavedReport;
 }
 
-async function photoData(token: string, path: string): Promise<string> {
+async function photoData(token: string, path: string, signal?: AbortSignal): Promise<string> {
   if (!apiUrl || !/^\/v1\/analyses\/[0-9a-f-]+\/photos\/[0-9a-f-]+\/content$/.test(path)) throw invalidResponse();
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 20_000);
+  const timing = timedSignal(20_000, signal);
   try {
-    const response = await fetch(apiUrl + path, { headers: { Authorization: 'Bearer ' + token }, credentials: 'omit', cache: 'no-store', signal: controller.signal });
+    const response = await fetch(apiUrl + path, { headers: { Authorization: 'Bearer ' + token }, credentials: 'omit', cache: 'no-store', signal: timing.signal });
     if (!response.ok) throw new ApiError(response.status, 'photo_unavailable', 'بارگذاری عکس انجام نشد.');
     const blob = await response.blob();
-    return await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(invalidResponse());
-      reader.onerror = () => reject(invalidResponse());
-      reader.readAsDataURL(blob);
-    });
-  } finally { clearTimeout(timeout); }
+    if (timing.signal.aborted) throw invalidResponse();
+    const reader = new FileReader();
+    const cancelRead = () => reader.abort();
+    timing.signal.addEventListener('abort', cancelRead, { once: true });
+    try {
+      return await new Promise<string>((resolve, reject) => {
+        reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(invalidResponse());
+        reader.onerror = reader.onabort = () => reject(invalidResponse());
+        reader.readAsDataURL(blob);
+      });
+    } finally { timing.signal.removeEventListener('abort', cancelRead); }
+  } finally { timing.release(); }
 }
 
-async function displayReport(token: string, saved: SavedReport): Promise<Report> {
+const photosPerBatch = 4;
+
+async function displayReport(token: string, saved: SavedReport, signal?: AbortSignal): Promise<Report> {
   const photos: NonNullable<Report['photos']> = {};
-  await Promise.all(saved.photos.map(async (photo) => {
-    // Photos remain private. Bearer tokens are sent in headers, never in image URLs.
-    try { photos[photo.areaId] = await photoData(token, photo.contentUrl); }
-    catch { /* The text report remains available if a photo cannot be fetched. */ }
-  }));
+  for (let offset = 0; offset < saved.photos.length && !signal?.aborted; offset += photosPerBatch) {
+    await Promise.all(saved.photos.slice(offset, offset + photosPerBatch).map(async (photo) => {
+      // Photos remain private. Bearer tokens are sent in headers, never in image URLs.
+      try { photos[photo.areaId] = await photoData(token, photo.contentUrl, signal); }
+      catch { /* The text report remains available if a photo cannot be fetched. */ }
+    }));
+  }
   return { ...saved, date: formatDate(saved.createdAt), photos };
 }
 
 export const analysesApi = {
-  async list(token: string) {
-    const payload = object(await request('/v1/analyses', { token }));
+  async list(token: string, signal?: AbortSignal) {
+    const payload = object(await request('/v1/analyses', { token, signal }));
     if (!payload || !Array.isArray(payload.reports) || typeof payload.freeAnalysisUsed !== 'boolean') throw invalidResponse();
     const photoSources = payload.reports.map(readReport);
     const reports: Report[] = photoSources.map((report) => ({ ...report, date: formatDate(report.createdAt), photos: undefined }));
