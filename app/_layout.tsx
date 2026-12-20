@@ -1,32 +1,44 @@
 import { useFonts, Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_700Bold } from '@expo-google-fonts/vazirmatn';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../src/auth-context';
+import { LaunchScreen } from '../src/components/LaunchScreen';
 import { ReportsProvider, useReports } from '../src/reports-context';
 import { colors } from '../src/theme';
+
+const hasNativeSplash = Platform.OS === 'ios' || Platform.OS === 'android';
+if (hasNativeSplash) void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 function AppNavigator() {
   const [loaded, fontError] = useFonts({ Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_700Bold });
   const { ready: reportsReady } = useReports();
   const { ready: authReady } = useAuth();
   const started = useRef(false);
+  const nativeSplashReleased = useRef(false);
   const pending = (!loaded && !fontError) || !reportsReady || !authReady;
 
   useEffect(() => {
     if (!pending) started.current = true;
   }, [pending]);
 
+  function releaseNativeSplash() {
+    if (!hasNativeSplash || nativeSplashReleased.current) return;
+    nativeSplashReleased.current = true;
+    void SplashScreen.hideAsync().catch(() => undefined);
+  }
+
   if (pending && !started.current) {
-    return <View style={styles.loading}><ActivityIndicator color={colors.accent} accessibilityLabel="در حال بارگذاری" /></View>;
+    return <LaunchScreen fontReady={loaded} onLayout={releaseNativeSplash} />;
   }
 
   // Preserve the active route when login starts loading this account's reports.
   // Removing Stack here resets the capture walkthrough to the home screen.
   return (
-    <View style={styles.container}>
+    <View style={styles.container} onLayout={releaseNativeSplash}>
       <View
         style={styles.container}
         pointerEvents={pending ? 'none' : 'auto'}
@@ -36,7 +48,7 @@ function AppNavigator() {
       >
         <Stack screenOptions={{ headerShown: false, animation: 'none', contentStyle: { backgroundColor: colors.background } }} />
       </View>
-      {pending && <View style={[styles.loading, StyleSheet.absoluteFill]}><ActivityIndicator color={colors.accent} accessibilityLabel="در حال بارگذاری" /></View>}
+      {pending && <View style={StyleSheet.absoluteFill}><LaunchScreen fontReady={loaded} /></View>}
     </View>
   );
 }
@@ -62,6 +74,5 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  loading: { flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' },
 });
 

@@ -25,6 +25,10 @@ function normalizeDigits(value: string) {
     .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
 }
 
+function readOtpInput(value: string) {
+  return value.replace(/[^0-9۰-۹٠-٩]/g, '').slice(0, codeLength);
+}
+
 function displayDigits(value: string) {
   return value.replace(/\d/g, (digit) => formatNumber(Number(digit)));
 }
@@ -124,7 +128,7 @@ export function PhoneVerification({
   function submitOtp() {
     if (!authAvailable || activeRequest.current || !sent || otp.length !== codeLength) return;
     Keyboard.dismiss();
-    void runRequest('verify', () => verifyOtp(sent.phone, otp), onVerified);
+    void runRequest('verify', () => verifyOtp(sent.phone, normalizeDigits(otp)), onVerified);
   }
 
   function resendOtp() {
@@ -222,16 +226,16 @@ export function PhoneVerification({
               <TextInput
                 accessibilityLabel="کد تأیید شش‌رقمی"
                 autoComplete={testMode ? 'off' : otpAutoComplete}
+                autoFocus
                 editable={authAvailable && !busy}
                 inputMode="numeric"
                 keyboardType="number-pad"
-                maxLength={codeLength}
                 returnKeyType="done"
                 placeholder="۰۰۰۰۰۰"
                 placeholderTextColor={colors.muted}
-                value={displayDigits(otp)}
+                value={otp}
                 onChangeText={(value) => {
-                  setOtp(normalizeDigits(value).replace(/\D/g, '').slice(0, codeLength));
+                  setOtp(readOtpInput(value));
                   setNotice('');
                 }}
                 onSubmitEditing={submitOtp}

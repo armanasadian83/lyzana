@@ -13,12 +13,15 @@ const source = ts.createSourceFile(
   true,
   ts.ScriptKind.TSX,
 );
-const helperNames = new Set(['normalizeDigits', 'normalizePhone']);
+const helperNames = new Set(['normalizeDigits', 'normalizePhone', 'readOtpInput']);
 const helpers = source.statements
-  .filter((statement) => ts.isFunctionDeclaration(statement) && helperNames.has(statement.name?.text))
+  .filter((statement) => (ts.isFunctionDeclaration(statement) && helperNames.has(statement.name?.text))
+    || (ts.isVariableStatement(statement) && statement.declarationList.declarations.some(
+      (declaration) => ts.isIdentifier(declaration.name) && declaration.name.text === 'codeLength',
+    )))
   .map((statement) => statement.getText(source))
   .join('\n');
-const compiled = ts.transpileModule(helpers + '\nexports.normalizeDigits = normalizeDigits;\nexports.normalizePhone = normalizePhone;', {
+const compiled = ts.transpileModule(helpers + '\nObject.assign(exports, { normalizeDigits, normalizePhone, readOtpInput });', {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 const exportsUnderTest = {};
@@ -58,4 +61,12 @@ test('rejects incomplete numbers, landlines, unsupported country codes, and malf
 
 test('normalizes mixed Persian, Arabic-Indic, and ASCII OTP digits', () => {
   assert.equal(exportsUnderTest.normalizeDigits('۱٢3٤۵۶'), '123456');
+});
+
+test('preserves the typed digit script and keeps all six digits when a pasted code has separators', () => {
+  const { normalizeDigits, readOtpInput } = exportsUnderTest;
+  assert.equal(readOtpInput('12'), '12');
+  assert.equal(readOtpInput('123 456'), '123456');
+  assert.equal(readOtpInput('۱۲۳-٤۵۶۷'), '۱۲۳٤۵۶');
+  assert.equal(normalizeDigits(readOtpInput(' ۱۲۳ - ٤۵۶ ')), '123456');
 });

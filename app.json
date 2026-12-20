@@ -19,6 +19,15 @@
     "plugins": [
       "expo-router",
       [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFF4F3",
+          "image": "./assets/brand/splash-crest.png",
+          "imageWidth": 152,
+          "resizeMode": "contain"
+        }
+      ],
+      [
         "expo-localization",
         {
           "supportedLocales": {

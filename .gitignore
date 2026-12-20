@@ -1,5 +1,7 @@
 node_modules/
 .expo/
+.next/
+next-env.d.ts
 dist/
 web-build/
 expo-env.d.ts

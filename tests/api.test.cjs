@@ -21,12 +21,12 @@ function loadData() {
   return data;
 }
 
-function loadApi({ development = true, platform = 'web', url, fetch } = {}) {
+function loadApi({ development = true, platform = 'web', url, nextWeb, fetch } = {}) {
   const exports = {};
   const data = loadData();
   vm.runInNewContext(source, {
     exports, URL, AbortController, setTimeout, clearTimeout, fetch, __DEV__: development,
-    process: { env: { EXPO_PUBLIC_API_URL: url } },
+    process: { env: { EXPO_PUBLIC_API_URL: url, NEXT_PUBLIC_LYZANA_WEB: nextWeb ? '1' : undefined } },
     require(moduleName) {
       if (moduleName === './data') return data;
       assert.equal(moduleName, 'react-native');
@@ -45,6 +45,22 @@ test('resolves development hosts and production endpoints without URL credential
   for (const url of ['garbage', 'https://user:pass@api.example.test/', 'https://api.example.test/?a=b', 'https://api.example.test/#x']) {
     assert.equal(loadApi({ url }).apiUrl, null, url);
   }
+});
+
+test('Next web keeps authenticated requests same-origin in production and native keeps its configured API', async () => {
+  const { apiUrl, authApi } = loadApi({
+    development: false,
+    nextWeb: true,
+    url: 'https://unused.example.test',
+    fetch: async (target, options) => {
+      assert.equal(target, '/api/v1/me');
+      assert.equal(options.headers.Authorization, 'Bearer existing-token');
+      return Response.json({ account });
+    },
+  });
+  assert.equal(apiUrl, '/api');
+  assert.equal((await authApi.me('existing-token')).id, account.id);
+  assert.equal(loadApi({ development: false, nextWeb: true, platform: 'ios', url: 'https://api.example.test' }).apiUrl, 'https://api.example.test');
 });
 
 test('sends OTP and bearer requests to the documented backend paths', async () => {

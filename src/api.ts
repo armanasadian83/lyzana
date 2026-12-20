@@ -11,8 +11,9 @@ export type ApiAccount = {
 const development = typeof __DEV__ !== 'undefined' && __DEV__;
 const defaultHost = Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
 const configuredUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
+const usesNextProxy = Platform.OS === 'web' && process.env.NEXT_PUBLIC_LYZANA_WEB === '1';
 
-export const apiUrl = resolveApiUrl(configuredUrl || (development ? `http://${defaultHost}:4000` : undefined));
+export const apiUrl = usesNextProxy ? '/api' : resolveApiUrl(configuredUrl || (development ? `http://${defaultHost}:4000` : undefined));
 
 const requestTimeoutMs = 8000;
 const e164Phone = /^\+[1-9]\d{1,14}$/;

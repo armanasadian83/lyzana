@@ -1,0 +1,42 @@
+@font-face {
+  font-family: Vazirmatn_400Regular;
+  src: url('../../node_modules/@expo-google-fonts/vazirmatn/400Regular/Vazirmatn_400Regular.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Vazirmatn_500Medium;
+  src: url('../../node_modules/@expo-google-fonts/vazirmatn/500Medium/Vazirmatn_500Medium.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Vazirmatn_700Bold;
+  src: url('../../node_modules/@expo-google-fonts/vazirmatn/700Bold/Vazirmatn_700Bold.ttf') format('truetype');
+  font-display: swap;
+}
+
+html, body { height: 100%; }
+
+body {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  overflow: hidden;
+  color: #39212a;
+  background: #fff8f6;
+  font-family: Vazirmatn_400Regular, sans-serif;
+}
+
+.web-launch {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: center;
+  background: linear-gradient(165deg, #fff4f3, #f7dce5 57%, #ecc7d6);
+  color: #77515e;
+  font-size: 14px;
+}
+
+.web-launch img { width: 114px; height: 114px; }
+noscript { padding: 18px; text-align: center; }

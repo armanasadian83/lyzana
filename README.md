@@ -61,6 +61,12 @@ powershell -NoProfile -File F:\lyzana\lyzana.ps1 -Task Phone -Port 8082
 
 The Phone launcher chooses a local network address for the API. Both devices should use the same local network. You can select an address explicitly with `-ApiUrl http://YOUR_PC_IP:4000`. The launcher directs npm, Expo, Metro, and temporary files to F:\lyzana-tooling. The project and its npm dependencies are in F:\lyzana. The launcher also accepts Backend, Install, Check, and Export.
 
+## iPhone browser app
+
+With Express running, use `npm run web:next` from `F:\lyzana` and open [Lyzana Web](http://localhost:3000/). The Next.js app reuses the Persian screens and accesses the same accounts, photos, and reports through Express. Expo web is also available on port 8082.
+
+Use `npm run web:next:build` to build the app and `.\web.ps1 -Task Serve` to serve that build. The default upstream is `http://127.0.0.1:4000`. Set the server-side `LYZANA_API_ORIGIN` before building if Express runs at a different origin. Serve the deployed app over HTTPS for Safari. Users can add it to their iPhone home screen from Safari’s Share menu.
+
 ## Test sign-in locally
 
 For Expo web on the same PC, copy [the app environment example](.env.example) to `.env.local` to set `EXPO_PUBLIC_API_URL=http://localhost:4000`. The server's ignored `server/.env` contains the PostgreSQL connection, OTP secret, and `OTP_MODE=test`. Restart the appropriate process after changing configuration.

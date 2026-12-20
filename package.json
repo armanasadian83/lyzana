@@ -12,6 +12,8 @@
     "backend": "powershell -NoProfile -File ./server.ps1 -Task Start",
     "admin": "powershell -NoProfile -File ./admin.ps1 -Task Start",
     "admin:build": "powershell -NoProfile -File ./admin.ps1 -Task Build",
+    "web:next": "powershell -NoProfile -File ./web.ps1 -Task Start",
+    "web:next:build": "powershell -NoProfile -File ./web.ps1 -Task Build",
     "export:web": "expo export --platform web"
   },
   "dependencies": {
@@ -31,8 +33,10 @@
     "expo-localization": "~58.0.5",
     "expo-router": "~58.1.0",
     "expo-secure-store": "~58.0.4",
+    "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.6",
     "lucide-react-native": "^1.91.0",
+    "next": "16.5.3",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",

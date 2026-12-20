@@ -130,6 +130,7 @@ export function CaptureScreen({ verified, onComplete, onExit }: Props) {
     if (picking) return;
     setNotice('');
     if (Platform.OS !== 'web') setPicking(true);
+    let selectedUri: string | undefined;
 
     try {
       if (input === 'camera' && Platform.OS !== 'web') {
@@ -149,24 +150,27 @@ export function CaptureScreen({ verified, onComplete, onExit }: Props) {
         })
         : ImagePicker.launchImageLibraryAsync(pickerOptions));
       if (result.canceled || !result.assets[0]) return;
-      const image = result.assets[0];
+      selectedUri = result.assets[0].uri;
       setPicking(true);
       // Normalize iPhone HEIC and other picker formats, reduce upload size and omit EXIF.
-      const context = ImageManipulator.manipulate(image.uri, { maxWidth: 1600, maxHeight: 1600 });
-      const rendered = await context.renderAsync();
-      let normalized;
-      try { normalized = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.82 }); }
-      finally { rendered.release(); context.release(); }
-      setPhotos((previous) => ({
-        ...previous,
-        [step.id]: {
-          uri: normalized.uri,
-          canAssess: Math.min(normalized.width, normalized.height) >= 320,
-        },
-      }));
+      const context = ImageManipulator.manipulate(selectedUri, { maxWidth: 1600, maxHeight: 1600 });
+      try {
+        const rendered = await context.renderAsync();
+        try {
+          const normalized = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.82 });
+          setPhotos((previous) => ({
+            ...previous,
+            [step.id]: {
+              uri: normalized.uri,
+              canAssess: Math.min(normalized.width, normalized.height) >= 320,
+            },
+          }));
+        } finally { rendered.release(); }
+      } finally { context.release(); }
     } catch {
       setNotice('باز کردن عکس ممکن نبود. دوباره تلاش کنید یا یک عکس دیگر انتخاب کنید.');
     } finally {
+      if (Platform.OS === 'web' && selectedUri?.startsWith('blob:')) URL.revokeObjectURL(selectedUri);
       setPicking(false);
     }
   }
