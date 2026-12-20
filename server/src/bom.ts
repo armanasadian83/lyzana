@@ -6,10 +6,12 @@ import { normalizeSearch, queryString, searchSql } from './admin-list.js';
 import { createBomApiRouter } from './bom-api.js';
 import type { ServerConfig } from './config.js';
 import { inTransaction } from './db.js';
+import { importGooglePlayDownloads, readGooglePlayDownloads } from './google-play-downloads.js';
 
 const categories = {
   server: ['vps', 'backup', 'storage', 'bandwidth', 'other'], maintenance: ['chatgpt', 'ai_tools', 'salary', 'other'],
   google: ['registration', 'publishing', 'other'], domain: ['registration', 'renewal', 'dns', 'privacy', 'ssl', 'other'],
+  apple: ['registration', 'publishing', 'other'],
   revenue: ['subscription', 'service', 'other'], funding: ['founder', 'investment', 'other'],
 } as const;
 type EntryGroup = keyof typeof categories;
@@ -19,6 +21,8 @@ const entryColumns = `id, entry_group AS "group", category, title, amount::text 
   created_at AS "createdAt", updated_at AS "updatedAt", voided_at AS "voidedAt"`;
 const googleColumns = `developer_name AS "developerName", account_type AS "accountType", registration_status AS "registrationStatus",
   package_name AS "packageName", release_track AS "releaseTrack", store_url AS "storeUrl", notes, updated_at AS "updatedAt"`;
+const appleColumns = `developer_name AS "developerName", account_type AS "accountType", registration_status AS "registrationStatus",
+  apple_id AS "appleId", bundle_id AS "bundleId", release_track AS "releaseTrack", store_url AS "storeUrl", notes, updated_at AS "updatedAt"`;
 const invalid = (message = 'اطلاعات مالی واردشده معتبر نیست.') => new ApiError(400, 'invalid_bom_input', message);
 const ownerRequired = () => new ApiError(403, 'owner_required', 'بخش مالی به دسترسی مدیر اصلی نیاز دارد.');
 const missing = () => new ApiError(404, 'bom_entry_not_found', 'رکورد مالی پیدا نشد.');
@@ -65,10 +69,10 @@ function entryInput(value: unknown) {
     reference: optionalText(raw.reference, 160), notes: optionalText(raw.notes, 4000) };
 }
 
-async function audit(db: PoolClient, mode: string, actor: string, action: string, id: string | null) {
+async function audit(db: PoolClient, mode: string, actor: string, action: string, id: string | null, metadata: Record<string, number> = {}) {
   // Finance amounts, notes, vendor identifiers and credentials do not enter general audit payloads.
   await db.query(`INSERT INTO lyzana_admin_audit(id, auth_mode, actor_user_id, action, target_id, metadata)
-    VALUES($1,$2,$3,$4,$5,'{}'::jsonb)`, [randomUUID(), mode, actor, action, id]);
+    VALUES($1,$2,$3,$4,$5,$6::jsonb)`, [randomUUID(), mode, actor, action, id, JSON.stringify(metadata)]);
 }
 
 function googleInput(value: unknown) {
@@ -97,6 +101,42 @@ function googleInput(value: unknown) {
     for (const key of ['hl', 'gl']) if (url.searchParams.has(key)) params.set(key, url.searchParams.get(key)!);
     result.storeUrl = 'https://play.google.com/store/apps/details?' + params;
   }
+  return result;
+}
+
+function appleListing(value: string) {
+  if (/[\u0000-\u0020\u007F\\#]/.test(value)) throw invalid('پیوند App Store معتبر نیست.');
+  let url: URL;
+  try { url = new URL(value); } catch { throw invalid('پیوند App Store معتبر نیست.'); }
+  const listing = /^\/(?:[A-Za-z]{2}\/)?app\/(?:[^/]+\/)?id([1-9][0-9]{0,19})\/?$/.exec(url.pathname);
+  if (url.protocol !== 'https:' || url.hostname !== 'apps.apple.com' || url.port || url.username || url.password || url.hash || !listing) {
+    throw invalid('فقط پیوند رسمی برنامه در apps.apple.com مجاز است.');
+  }
+  try {
+    const segments = url.pathname.split('/');
+    if (segments.some((segment) => /[\/\\\u0000-\u0020\u007F]/.test(decodeURIComponent(segment)))) throw new Error('Invalid path');
+  } catch { throw invalid('مسیر پیوند App Store معتبر نیست.'); }
+  if ([...url.searchParams.keys()].some((key) => !['l', 'platform', 'mt'].includes(key))
+    || ['l', 'platform', 'mt'].some((key) => url.searchParams.getAll(key).length > 1)
+    || (url.searchParams.has('l') && !/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$/.test(url.searchParams.get('l')!))
+    || (url.searchParams.has('platform') && !['iphone', 'ipad', 'mac', 'appletv', 'applewatch', 'applevisionpro'].includes(url.searchParams.get('platform')!))
+    || (url.searchParams.has('mt') && url.searchParams.get('mt') !== '8')) throw invalid('پارامترهای پیوند App Store معتبر نیست.');
+  return { url: url.href, appleId: listing[1] };
+}
+
+function appleInput(value: unknown) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw invalid();
+  const raw = value as Record<string, unknown>;
+  const fields = ['developerName', 'accountType', 'registrationStatus', 'appleId', 'bundleId', 'releaseTrack', 'storeUrl', 'notes'];
+  if (!Object.keys(raw).length || Object.keys(raw).some((key) => !fields.includes(key))) throw invalid();
+  const result: Record<string, string> = {};
+  for (const key of fields) if (raw[key] !== undefined) result[key] = text(raw[key], key === 'notes' ? 4000 : key === 'storeUrl' ? 2048 : key === 'bundleId' ? 255 : key === 'appleId' ? 20 : 160);
+  if ('accountType' in result) member(result.accountType, ['', 'personal', 'organization']);
+  if ('registrationStatus' in result) member(result.registrationStatus, ['', 'pending', 'registered']);
+  if ('releaseTrack' in result) member(result.releaseTrack, ['', 'internal', 'external', 'production']);
+  if (result.appleId && !/^[1-9][0-9]{0,19}$/.test(result.appleId)) throw invalid('شناسهٔ Apple برنامه باید عدد صحیح مثبت باشد.');
+  if (result.bundleId && !/^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/.test(result.bundleId)) throw invalid('Bundle ID باید قالب معکوس دامنه داشته باشد و فقط شامل حروف، اعداد، نقطه و خط تیره باشد.');
+  if (result.storeUrl) result.storeUrl = appleListing(result.storeUrl).url;
   return result;
 }
 
@@ -195,6 +235,48 @@ export function createBomRouter(pool: Pool, config: ServerConfig) {
       await audit(db, mode, actor, 'bom.google_updated', null); return updated.rows[0];
     });
     res.json({ settings });
+  });
+
+  router.get('/bom/google/downloads', async (_req, res) => {
+    res.json(await readGooglePlayDownloads(pool, mode));
+  });
+  router.post('/bom/google/downloads/import', async (req, res) => {
+    const result = await mutate(res, async (db, actor) => {
+      const imported = await importGooglePlayDownloads(db, mode, actor, req.body);
+      await audit(db, mode, actor, 'bom.google_downloads_imported', null, { imported: imported.imported });
+      return imported;
+    });
+    res.json(result);
+  });
+
+  router.get('/bom/apple', async (_req, res) => {
+    const settings = await pool.query(`SELECT ${appleColumns} FROM lyzana_bom_apple WHERE auth_mode=$1`, [mode]);
+    res.json({ settings: settings.rows[0] });
+  });
+  router.patch('/bom/apple', async (req, res) => {
+    const input = appleInput(req.body);
+    const settings = await mutate(res, async (db, actor) => {
+      const current = (await db.query(`SELECT ${appleColumns} FROM lyzana_bom_apple WHERE auth_mode=$1 FOR UPDATE`, [mode])).rows[0];
+      const merged = { ...current, ...input };
+      if (merged.appleId && merged.storeUrl && appleListing(merged.storeUrl).appleId !== merged.appleId) {
+        throw invalid('شناسهٔ Apple با شناسهٔ موجود در پیوند App Store یکسان نیست.');
+      }
+      const updated = await db.query(`UPDATE lyzana_bom_apple SET developer_name=$2,account_type=$3,registration_status=$4,apple_id=$5,
+        bundle_id=$6,release_track=$7,store_url=$8,notes=$9,updated_by=$10,updated_at=clock_timestamp() WHERE auth_mode=$1 RETURNING ${appleColumns}`,
+      [mode, merged.developerName, merged.accountType, merged.registrationStatus, merged.appleId, merged.bundleId, merged.releaseTrack, merged.storeUrl, merged.notes, actor]);
+      await audit(db, mode, actor, 'bom.apple_updated', null); return updated.rows[0];
+    });
+    res.json({ settings });
+  });
+  router.get('/bom/apple/downloads', async (_req, res) => {
+    const result = await pool.query(`SELECT a.apple_id AS "appleId",
+      coalesce(jsonb_agg(jsonb_build_object('date',to_char(d.install_date,'YYYY-MM-DD'),'installs',d.downloads)
+        ORDER BY d.install_date) FILTER (WHERE d.install_date IS NOT NULL),'[]'::jsonb) AS daily,
+      max(d.imported_at) AS "lastImportedAt"
+      FROM lyzana_bom_apple a LEFT JOIN lyzana_bom_apple_downloads d
+        ON d.auth_mode=a.auth_mode AND d.apple_id=a.apple_id AND a.apple_id<>''
+      WHERE a.auth_mode=$1 GROUP BY a.apple_id`, [mode]);
+    res.json(result.rows[0] ?? { appleId: '', daily: [], lastImportedAt: null });
   });
 
   router.get('/bom/summary', async (req, res) => {

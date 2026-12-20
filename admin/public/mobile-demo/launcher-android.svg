@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" fill="none">
+  <defs>
+    <linearGradient id="la-gallery-tile" x1="6" y1="0" x2="58" y2="66" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFDF7"/><stop offset="1" stop-color="#E9E9FB"/></linearGradient>
+    <linearGradient id="la-gallery-photo" x1="22" y1="15" x2="51" y2="48" gradientUnits="userSpaceOnUse"><stop stop-color="#A4DCFA"/><stop offset="1" stop-color="#D7D1FF"/></linearGradient>
+    <linearGradient id="la-gallery-ridge" x1="18" y1="32" x2="47" y2="52" gradientUnits="userSpaceOnUse"><stop stop-color="#53C4B6"/><stop offset="1" stop-color="#27999C"/></linearGradient>
+    <linearGradient id="la-store-tile" x1="3" y1="0" x2="59" y2="67" gradientUnits="userSpaceOnUse"><stop stop-color="#7075F4"/><stop offset="1" stop-color="#4445CA"/></linearGradient>
+    <linearGradient id="la-store-roof" x1="18" y1="18" x2="48" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#FFC37D"/><stop offset="1" stop-color="#FF7978"/></linearGradient>
+    <linearGradient id="la-tools-tile" x1="3" y1="0" x2="58" y2="65" gradientUnits="userSpaceOnUse"><stop stop-color="#F8FAFE"/><stop offset="1" stop-color="#DDDFF1"/></linearGradient>
+    <linearGradient id="la-tools-metal" x1="21" y1="11" x2="42" y2="51" gradientUnits="userSpaceOnUse"><stop stop-color="#7588AE"/><stop offset="1" stop-color="#364F7E"/></linearGradient>
+    <linearGradient id="la-phone-tile" x1="4" y1="0" x2="61" y2="65" gradientUnits="userSpaceOnUse"><stop stop-color="#44DB97"/><stop offset="0.55" stop-color="#16B979"/><stop offset="1" stop-color="#00966D"/></linearGradient>
+    <linearGradient id="la-phone-handset" x1="20" y1="15" x2="42" y2="51" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF"/><stop offset="1" stop-color="#D9FFF1"/></linearGradient>
+    <linearGradient id="la-messages-tile" x1="5" y1="1" x2="62" y2="65" gradientUnits="userSpaceOnUse"><stop stop-color="#59A8FF"/><stop offset="0.55" stop-color="#3079EE"/><stop offset="1" stop-color="#2455CF"/></linearGradient>
+    <linearGradient id="la-messages-reply" x1="35" y1="30" x2="52" y2="51" gradientUnits="userSpaceOnUse"><stop stop-color="#94D7FF"/><stop offset="1" stop-color="#B4B4FF"/></linearGradient>
+    <linearGradient id="la-browser-tile" x1="6" y1="0" x2="62" y2="64" gradientUnits="userSpaceOnUse"><stop stop-color="#50C9F5"/><stop offset="0.5" stop-color="#278FDF"/><stop offset="1" stop-color="#315CCD"/></linearGradient>
+    <radialGradient id="la-browser-globe" cx="0" cy="0" r="1" gradientTransform="translate(24 22) rotate(45) scale(35)" gradientUnits="userSpaceOnUse"><stop stop-color="#B1F9F4"/><stop offset="0.5" stop-color="#55D7DC"/><stop offset="1" stop-color="#32A7CC"/></radialGradient>
+    <linearGradient id="la-browser-orbit" x1="9" y1="29" x2="55" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#FFE99C"/><stop offset="1" stop-color="#FFAC6F"/></linearGradient>
+    <linearGradient id="la-camera-tile" x1="3" y1="0" x2="61" y2="65" gradientUnits="userSpaceOnUse"><stop stop-color="#FF947C"/><stop offset="0.5" stop-color="#F7626D"/><stop offset="1" stop-color="#D84670"/></linearGradient>
+    <linearGradient id="la-camera-body" x1="16" y1="21" x2="50" y2="46" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF7EC"/><stop offset="1" stop-color="#FFDCCF"/></linearGradient>
+    <radialGradient id="la-camera-glass" cx="0" cy="0" r="1" gradientTransform="translate(29 30) rotate(50) scale(17)" gradientUnits="userSpaceOnUse"><stop stop-color="#679DAF"/><stop offset="0.48" stop-color="#315E7C"/><stop offset="1" stop-color="#213B5E"/></radialGradient>
+  </defs>
+
+  <symbol id="gallery" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#la-gallery-tile)"/>
+    <circle cx="58" cy="4" r="30" fill="#FFF" fill-opacity=".45"/>
+    <rect x="10" y="18" width="36" height="34" rx="8" transform="rotate(-10 10 18)" fill="#D9C6F0"/>
+    <rect x="12" y="18" width="34" height="31" rx="7" transform="rotate(-10 12 18)" fill="#F3A5BA"/>
+    <path d="m14 42 13-16 9 10 7-5 5 12-31 6Z" fill="#D36F9D"/>
+    <rect x="20" y="11" width="34" height="40" rx="8" transform="rotate(7 20 11)" fill="#7683BB" fill-opacity=".15"/>
+    <g transform="rotate(7 36 32)">
+      <rect x="18" y="11" width="35" height="40" rx="8" fill="#FFF"/>
+      <rect x="22" y="15" width="27" height="28" rx="5" fill="url(#la-gallery-photo)"/>
+      <circle cx="41" cy="23" r="4.5" fill="#FFD18C"/>
+      <path d="m22 34 8-8 9 10 5-5 5 6v1a5 5 0 0 1-5 5H27a5 5 0 0 1-5-5Z" fill="url(#la-gallery-ridge)"/>
+      <path d="m22 39 7-4 7 3 6-1 7 3a5 5 0 0 1-5 3H27a5 5 0 0 1-5-4Z" fill="#208B91" fill-opacity=".48"/>
+      <rect x="29" y="46" width="13" height="2" rx="1" fill="#D5D6E6"/>
+    </g>
+  </symbol>
+
+  <symbol id="store" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#la-store-tile)"/>
+    <circle cx="13" cy="6" r="29" fill="#FFF" fill-opacity=".07"/>
+    <path d="M16 33h34v15a5 5 0 0 1-5 5H21a5 5 0 0 1-5-5Z" fill="#29267F" fill-opacity=".2"/>
+    <path d="M18 27h29v19a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4Z" fill="#F4F7FF"/>
+    <path d="M20 17h25l5 11H15Z" fill="url(#la-store-roof)"/>
+    <path d="M15 28h8v3a4 4 0 0 1-8 0Zm16 0h8v3a4 4 0 0 1-8 0Zm16 0h3v3a4 4 0 0 1-7 2.6V28Z" fill="#FFCE9E"/>
+    <path d="M23 28h8v3a4 4 0 0 1-8 0Zm16 0h8v3a4 4 0 0 1-8 0Z" fill="#F5A09B"/>
+    <path d="M24 18h5l-2 10h-5Zm12 0h5l3 10h-5Z" fill="#FFF" fill-opacity=".45"/>
+    <rect x="23" y="37" width="10" height="13" rx="2" fill="#6A77C8"/>
+    <rect x="36" y="37" width="7" height="7" rx="2" fill="#58BFC4"/>
+    <path d="M39.5 38v5M37 40.5h5" stroke="#D9F9EF" stroke-opacity=".8"/>
+    <circle cx="30" cy="44" r="1" fill="#E6E9FF"/>
+    <path d="m47 12 1-3 1 3 3 1-3 1-1 3-1-3-3-1Z" fill="#FFDFA6"/>
+  </symbol>
+
+  <symbol id="tools" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#la-tools-tile)"/>
+    <circle cx="7" cy="2" r="31" fill="#FFF" fill-opacity=".45"/>
+    <rect x="12" y="13" width="38" height="39" rx="12" transform="rotate(-8 12 13)" fill="#C5C9E3" fill-opacity=".38"/>
+    <path d="m18 19 24 26" stroke="#7A82B0" stroke-opacity=".18" stroke-width="12" stroke-linecap="round"/>
+    <path d="m18 17 6 6 3-3-6-6 4-4 8 8-3 7 18 18a5.7 5.7 0 0 1-8 8L22 33l-7-2-5-8 4-5Z" fill="url(#la-tools-metal)"/>
+    <path d="m27 30 17 17" stroke="#A8B9D2" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="44" cy="47" r="2" fill="#D5DFEF"/>
+    <path d="m40 14 6 6-4 4-2-2-16 16-4-4 16-16-2-2Z" fill="#EEF2FA"/>
+    <path d="m41 12 8 8-4 4-8-8Z" fill="#8CA4C1"/>
+    <path d="m23 32 9 9-11 12a6.4 6.4 0 0 1-9-9Z" fill="#EF9A64"/>
+    <path d="m25 35 4 4-11 12a2.8 2.8 0 0 1-4-4Z" fill="#FFD09B"/>
+    <path d="m19 39 3 3" stroke="#D77949" stroke-width="1.7" stroke-linecap="round"/>
+    <circle cx="47" cy="10" r="2" fill="#B8A0DD"/>
+    <circle cx="52" cy="30" r="1.5" fill="#ACB8D3"/>
+  </symbol>
+
+  <symbol id="phone" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#la-phone-tile)"/>
+    <circle cx="9" cy="6" r="35" fill="#B9FFE2" fill-opacity=".12"/>
+    <path d="M17 25c1 12 10 22 22 25l9-10-10-8-6 5a26 26 0 0 1-8-10l3-6-9-7Z" fill="#006E5C" fill-opacity=".15"/>
+    <path d="M20 13a3.5 3.5 0 0 1 4.8 1.5l4.1 7.7a3.6 3.6 0 0 1-.7 4.3l-3.3 3.1a26 26 0 0 0 9.6 9.6l3.1-3.3a3.6 3.6 0 0 1 4.3-.7l7.7 4.1a3.5 3.5 0 0 1 1.5 4.8l-1.6 3a7 7 0 0 1-7.5 3.7C27 48 16 37 13.2 22a7 7 0 0 1 3.7-7.5Z" fill="url(#la-phone-handset)"/>
+    <path d="m20 16 4 8m16 15 8 4" stroke="#FFF" stroke-opacity=".8" stroke-width="2" stroke-linecap="round"/>
+    <path d="M37 15a14 14 0 0 1 12 12M37 21a8 8 0 0 1 6 6" stroke="#CDFFE9" stroke-opacity=".72" stroke-width="2.5" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="messages" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#la-messages-tile)"/>
+    <circle cx="6" cy="4" r="34" fill="#FFF" fill-opacity=".09"/>
+    <path d="M33 30h12a9 9 0 0 1 9 9v4a9 9 0 0 1-8 8l-1 5-6-5h-6a9 9 0 0 1-9-9v-3a9 9 0 0 1 9-9Z" fill="#14379A" fill-opacity=".2"/>
+    <path d="M32 28h12a9 9 0 0 1 9 9v4a9 9 0 0 1-8 9l-1 5-6-5h-6a9 9 0 0 1-9-9v-4a9 9 0 0 1 9-9Z" fill="url(#la-messages-reply)"/>
+    <path d="M21 13h18a11 11 0 0 1 11 11v9a11 11 0 0 1-11 11H27l-10 7v-8a11 11 0 0 1-7-10v-9a11 11 0 0 1 11-11Z" fill="#EDF7FF"/>
+    <path d="M20 24h21M20 30h17M20 36h10" stroke="#548AE1" stroke-width="3" stroke-linecap="round"/>
+    <path d="M21 16h18" stroke="#FFF" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="browser" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#la-browser-tile)"/>
+    <circle cx="11" cy="4" r="32" fill="#FFF" fill-opacity=".08"/>
+    <circle cx="33" cy="34" r="21" fill="#1C4E9C" fill-opacity=".17"/>
+    <path d="M12 37C5 33 8 26 18 22c11-4 29-3 35 2" stroke="#FFE7A0" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="32" cy="31" r="20" fill="url(#la-browser-globe)"/>
+    <circle cx="32" cy="31" r="18.5" stroke="#DDFBF9" stroke-opacity=".6"/>
+    <ellipse cx="32" cy="31" rx="9" ry="19" stroke="#E3FFFF" stroke-opacity=".88" stroke-width="1.8"/>
+    <path d="M14 25c11 4 25 4 36 0M14 37c11-4 25-4 36 0M13 31h38" stroke="#E3FFFF" stroke-opacity=".75" stroke-width="1.7"/>
+    <path d="m22 16 5 1 3 5-2 4-5 1-4-4Zm14 14 7-2 4 6-3 5-6 1-3-5Z" fill="#4AB6B7" fill-opacity=".48"/>
+    <path d="M11 36c6 6 25 8 38 3 8-3 10-7 6-11" stroke="url(#la-browser-orbit)" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="54" cy="27" r="3" fill="#FFF0BB"/>
+    <circle cx="23" cy="16" r="2" fill="#FFF" fill-opacity=".65"/>
+  </symbol>
+
+  <symbol id="camera" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#la-camera-tile)"/>
+    <circle cx="8" cy="3" r="33" fill="#FFD6AF" fill-opacity=".16"/>
+    <path d="M15 25h8l3-6h13l4 6h7a6 6 0 0 1 6 6v17a6 6 0 0 1-6 6H15a6 6 0 0 1-6-6V31a6 6 0 0 1 6-6Z" fill="#A73159" fill-opacity=".18"/>
+    <path d="M14 22h8l4-6h12l4 6h8a6 6 0 0 1 6 6v17a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6V28a6 6 0 0 1 6-6Z" fill="url(#la-camera-body)"/>
+    <path d="M14 23h7" stroke="#FFF" stroke-opacity=".75" stroke-width="2" stroke-linecap="round"/>
+    <rect x="27" y="18" width="9" height="3" rx="1.5" fill="#E29F94"/>
+    <circle cx="32" cy="35" r="12" fill="#C9878A"/>
+    <circle cx="32" cy="35" r="10.5" fill="#FFF4E7"/>
+    <circle cx="32" cy="35" r="8.5" fill="url(#la-camera-glass)"/>
+    <circle cx="32" cy="35" r="5" stroke="#7EC5CF" stroke-opacity=".75" stroke-width="1.2"/>
+    <path d="M28 31a5.5 5.5 0 0 1 6-1" stroke="#CAFCF6" stroke-opacity=".9" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="46.5" cy="28.5" r="2.5" fill="#E9A156"/>
+    <circle cx="46" cy="28" r="1" fill="#FFF9CF"/>
+    <rect x="12" y="30" width="2" height="12" rx="1" fill="#EDB3A5"/>
+  </symbol>
+</svg>

@@ -1,0 +1,359 @@
+.device-launcher {
+  --launcher-padding: clamp(10px, 5.2cqi, 23px);
+  --launcher-tile-size: clamp(34px, 16.3cqi, 55px);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1 1 0;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: clip;
+  container-type: inline-size;
+  color: #fffaf8;
+  font-family: system-ui, sans-serif;
+  text-align: center;
+}
+
+.device-launcher-ios {
+  background:
+    radial-gradient(ellipse at 96% 29%, #ffb75fa3, transparent 51%),
+    linear-gradient(160deg, #8b2f48, #d9514d 29%, #ee8451 67%, #8c3265);
+}
+
+.device-launcher-android {
+  color: #f7f9ff;
+  background:
+    radial-gradient(ellipse at 73% 10%, #6875c78c, transparent 53%),
+    linear-gradient(145deg, #263c72 0%, #3c458c 40%, #242c64 79%, #172749 100%);
+}
+
+.device-launcher::before,
+.device-launcher::after {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+}
+
+.device-launcher-ios::before {
+  inset: 30% auto 5% -52%;
+  inline-size: 171%;
+  transform: rotate(-35deg);
+  background:
+    radial-gradient(ellipse at 64% 30%, #ffbd869e, transparent 58%),
+    linear-gradient(145deg, #a33245, #d9564a 46%, #f39260 87%);
+  box-shadow: inset 0 2px 6px #ffc49a85, 0 -18px 30px #9f354d3b;
+}
+
+.device-launcher-ios::after {
+  inset: 73% -48% -41% auto;
+  inline-size: 168%;
+  transform: rotate(-22deg);
+  background: linear-gradient(157deg, #ffae83, #dd6885 18%, #aa427a 53%, #652c5d 82%);
+  box-shadow: inset 0 3px 7px #ffb3897a, 0 -14px 35px #792c4b65;
+}
+
+.device-launcher-android::before {
+  inset: 26% -68% -45% auto;
+  inline-size: 188%;
+  transform: rotate(-27deg);
+  background:
+    repeating-radial-gradient(ellipse at 51% 49%, transparent 0 8px, #b4bbed0d 9px 10px),
+    radial-gradient(ellipse at 34% 26%, #829ceb 1%, #6467ba 23%, #414c96 43%, #273367 70%);
+  box-shadow: inset 1px 3px 14px #b1c3fb70, -15px -22px 50px #161f4887;
+}
+
+.device-launcher-android::after {
+  inset: auto auto -66% -57%;
+  inline-size: 178%;
+  block-size: 105%;
+  transform: rotate(28deg);
+  background: linear-gradient(164deg, #7677c9 0%, #495bae 17%, #27396d 46%);
+  box-shadow: inset 2px 2px 11px #bac7f87a, 0 -14px 38px #1a245391;
+}
+
+.device-launcher-scroll {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin-block: var(--demo-status-height, 0px) var(--demo-gesture-height, 0px);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff65 transparent;
+}
+
+.device-launcher-content {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 4cqi, 14px);
+  min-block-size: 100%;
+  padding: clamp(10px, 5.5cqi, 18px) var(--launcher-padding) 8px;
+}
+
+.device-launcher-android .device-launcher-content {
+  --launcher-padding: clamp(14px, 7cqi, 27px);
+  --launcher-tile-size: clamp(37px, 17.5cqi, 56px);
+  gap: clamp(13px, 6cqi, 21px);
+  padding-block: clamp(24px, 13cqi, 48px) 6px;
+}
+
+.device-launcher-clock {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  inline-size: min(91%, 250px);
+  min-block-size: clamp(67px, 26cqi, 92px);
+  overflow: hidden;
+  padding: 8px clamp(13px, 6cqi, 20px);
+  border: 1px solid #d5def24c;
+  border-radius: clamp(17px, 7cqi, 24px);
+  background: linear-gradient(140deg, #c8d8ff2b, #aaa7fc10), #27366f9a;
+  box-shadow: inset 0 1px 0 #fff2, 0 8px 26px #16224c55;
+  text-align: start;
+  backdrop-filter: blur(12px);
+}
+
+.device-launcher-clock::before {
+  position: absolute;
+  inset: -82% -13% -85% auto;
+  inline-size: 54%;
+  border: 1px solid #cfdbff35;
+  border-radius: 50%;
+  transform: rotate(-33deg);
+  background: radial-gradient(ellipse at 31% 57%, #b0bcf947, transparent 65%);
+  box-shadow: inset 8px -2px 16px #cfdbff23, 0 0 0 8px #cbd9ff15, 0 0 0 16px #cbd9ff0a;
+  content: "";
+  pointer-events: none;
+}
+
+.device-launcher-time,
+.device-launcher-date { position: relative; }
+
+.device-launcher-time {
+  font-size: clamp(26px, 11cqi, 39px);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.device-launcher-date {
+  color: #e4e9ff;
+  font-size: clamp(11px, 4.4cqi, 14px);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.device-launcher-search {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 9px;
+  min-block-size: clamp(30px, 12.5cqi, 42px);
+  margin-block-start: auto;
+  padding-inline: clamp(10px, 5cqi, 17px);
+  border: 1px solid #e8ebff85;
+  border-radius: 30px;
+  background: #e9edffdf;
+  box-shadow: 0 3px 16px #171e544b;
+  color: #333a62;
+  font-size: clamp(10px, 4.1cqi, 13px);
+}
+
+.device-launcher-search span { flex: 1; text-align: start; }
+.device-launcher-search svg { inline-size: clamp(14px, 5.5cqi, 18px); block-size: auto; }
+
+.device-launcher-grid,
+.device-launcher-dock {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  justify-items: center;
+  column-gap: 2px;
+}
+
+.device-launcher-grid {
+  flex-shrink: 0;
+  row-gap: clamp(6px, 3.6cqi, 13px);
+  min-inline-size: 0;
+}
+
+.device-launcher .device-launcher-app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+}
+
+.device-launcher .device-launcher-lyzana {
+  min-block-size: 44px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.device-launcher .device-launcher-lyzana:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.device-launcher-label {
+  max-inline-size: 100%;
+  overflow: hidden;
+  font-size: clamp(9px, 3.6cqi, 13px);
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.device-launcher-ios .device-launcher-label { text-shadow: 0 1px 3px #45202b, 0 0 5px #55213691; }
+.device-launcher-android .device-launcher-label { text-shadow: 0 1px 4px #172145, 0 0 8px #172145; }
+.device-launcher-lyzana .device-launcher-label { font-weight: 750; }
+
+.device-launcher-tile {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  inline-size: min(100%, var(--launcher-tile-size));
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid #ffffff3d;
+  border-radius: 24%;
+  box-shadow: 0 3px 8px #522a443f;
+}
+
+.device-launcher-shortcut-art {
+  border: 0;
+}
+
+.device-launcher-shortcut-art svg,
+.device-launcher-clock-tile svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.device-launcher-android .device-launcher-tile {
+  border-radius: 34%;
+  box-shadow: 0 4px 11px #141d4b68;
+}
+
+.device-launcher-calendar {
+  grid-template-rows: 35% 65%;
+  background: linear-gradient(#a84162 0 35%, #fff7e6 35% 90%, #eddacd);
+  color: #452b35;
+  line-height: 1;
+}
+
+.device-launcher-calendar span {
+  color: #fff7e6;
+  font-size: clamp(7px, 3cqi, 10px);
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+.device-launcher-calendar strong {
+  padding-block-end: 1px;
+  font-size: clamp(16px, 7.5cqi, 26px);
+  font-variant-numeric: tabular-nums;
+}
+
+.device-launcher-clock-tile {
+  position: relative;
+  background: linear-gradient(150deg, #30666c, #163846 80%);
+  color: #f3fbdb;
+  font-size: clamp(7px, 3.15cqi, 11px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.device-launcher-clock-tile span {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 6%;
+}
+
+.device-launcher .device-launcher-brand {
+  border-color: #f8d9e4;
+  background: radial-gradient(circle at 23% 13%, #fffaf7 0%, #ffebed 53%, #e3a8b8 128%);
+  box-shadow: inset 0 1px 2px #fff, 0 5px 13px #412b5d68;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.device-launcher-brand-mark {
+  inline-size: 30px;
+  block-size: 34px;
+  background: url("/brand/lyzana-wordmark.png") right center / 154px auto no-repeat;
+}
+
+.device-launcher-lyzana:hover .device-launcher-brand {
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 3px #fff, 0 7px 15px #62224d68;
+}
+
+.device-launcher-lyzana:active .device-launcher-brand { transform: scale(0.94); }
+
+.device-launcher-pages {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-block-start: auto;
+}
+
+.device-launcher-pages span {
+  inline-size: 4px;
+  block-size: 4px;
+  border-radius: 6px;
+  background: #fff6f382;
+}
+
+.device-launcher-pages span:first-child { inline-size: 12px; background: #fff6f3; }
+
+.device-launcher-dock { flex: 0 0 auto; padding: 7px 5px; }
+
+.device-launcher-ios .device-launcher-dock {
+  border: 1px solid #fff3;
+  border-radius: clamp(17px, 8cqi, 25px);
+  background: #ffd8cd58;
+  box-shadow: inset 0 1px 3px #fff2, 0 7px 20px #5f233b30;
+  backdrop-filter: blur(16px) saturate(120%);
+}
+
+.device-launcher-android .device-launcher-dock {
+  margin-inline: 5%;
+  padding: 3px 0;
+}
+
+.device-launcher-dock .device-launcher-tile { inline-size: min(100%, clamp(31px, 15cqi, 49px)); }
+
+@container (max-width: 220px) {
+  .device-launcher-content { --launcher-tile-size: clamp(28px, 17cqi, 38px); }
+  .device-launcher-android .device-launcher-content { --launcher-tile-size: clamp(32px, 17.5cqi, 40px); }
+  .device-launcher-brand-mark { inline-size: 23px; block-size: 26px; background-size: 117px auto; }
+  .device-launcher-android .device-launcher-dock { margin-inline: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .device-launcher .device-launcher-brand { transition: none; }
+}

@@ -1,0 +1,106 @@
+.mobile-demo-panel.is-launching .mobile-demo-screen {
+  background:
+    radial-gradient(ellipse at 48% 43%, #ffffff96 0%, #fff8f338 30%, transparent 65%),
+    radial-gradient(ellipse at 96% 95%, #bf6d8b15, transparent 60%),
+    linear-gradient(180deg, #fff4f3 0%, #f7dce5 57%, #ecc7d6 100%);
+}
+
+.mobile-demo-panel.is-launching .mobile-demo-app-layer {
+  opacity: 0;
+  pointer-events: none;
+  transform: none;
+  transition: none;
+}
+
+.mobile-demo-launch {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px 14px;
+  overflow: hidden;
+  outline: 0;
+  color: #77515e;
+  text-align: center;
+  cursor: default;
+}
+
+.mobile-demo-launch-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.mobile-demo-launch-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 118px;
+  height: 118px;
+  flex: 0 0 auto;
+}
+
+.mobile-demo-launch-stage::before {
+  position: absolute;
+  inset: -42px;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffaf794, #fffaf738 48%, transparent 72%);
+  content: "";
+  pointer-events: none;
+}
+
+.mobile-demo-launch-orbit {
+  position: absolute;
+  inset: 0;
+  width: 118px;
+  height: 118px;
+  transform-origin: center;
+  animation: mobile-demo-launch-rotate 1150ms linear infinite;
+}
+
+.mobile-demo-launch-crest {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border: 1px solid #ffffffeb;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #fffefced, #fff3f4b0);
+  box-shadow: 0 9px 22px #9f4b6a14, inset 0 1px 0 #fff;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.mobile-demo-launch-wordmark {
+  display: block;
+  width: 116px;
+  height: 34px;
+  margin-block-start: 8px;
+  object-fit: contain;
+  user-select: none;
+}
+
+.mobile-demo-launch-brand > p {
+  margin: 10px 0 0;
+  color: #77515e;
+  font-size: 14px;
+  line-height: 1.8;
+  font-weight: 500;
+}
+
+@keyframes mobile-demo-launch-rotate {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-height: 370px) {
+  .mobile-demo-launch-brand { transform: scale(.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-demo-launch-orbit { animation: none; }
+}

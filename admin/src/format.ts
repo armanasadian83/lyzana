@@ -58,5 +58,7 @@ export const actionLabel: Record<string, string> = {
   "bom.entry_voided": "تراکنش مالی باطل شد",
   "bom.entry_restored": "تراکنش مالی بازیابی شد",
   "bom.google_updated": "تنظیمات Google Play تغییر کرد",
+  "bom.apple_updated": "تنظیمات App Store تغییر کرد",
+  "bom.google_downloads_imported": "آمار نصب Google Play وارد شد",
   "bom.api_imported": "هزینهٔ فراخوانی OpenRouter دریافت شد",
 };

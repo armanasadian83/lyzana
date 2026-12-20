@@ -16,6 +16,7 @@
 }
 .bom-nav-link { flex: 0 0 auto; gap: 6px; padding: 6px 9px; min-height: 42px; border-radius: 10px; white-space: nowrap; }
 .bom-nav-link[aria-current="page"] { border-color: #e6bfd3; background: #f5dce8; color: var(--accent-dark); }
+.bom-store-page-content { display: grid; min-width: 0; gap: 27px; }
 .bom-stack { display: grid; min-width: 0; gap: 15px; }
 .bom-section-heading { display: grid; gap: 4px; padding-inline: 2px; }
 .bom-section-heading h2 { font-size: 19px; }

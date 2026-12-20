@@ -1,7 +1,7 @@
 import {
   CalendarDays, CircleDollarSign, ExternalLink, FileText, Globe,
   HandCoins, LoaderCircle, Pencil, Plus, ReceiptText, RotateCcw, Save, Server,
-  Settings2, ShieldCheck, Tag, Wallet, X,
+  Settings2, ShieldCheck, Store, Tag, Wallet, X,
 } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { ApiError, notifyAdminDataChanged, request } from "../api";
@@ -9,13 +9,14 @@ import { useAuth } from "../auth";
 import {
   bomCurrencies, bomDate, bomMoney, currencyNames, tehranToday, type BomCurrency,
 } from "../components/bom-format";
+import { GooglePlayIcon } from "../components/GooglePlayIcon";
 import { ListDate, ListFilter, ListToolbar, useListControls } from "../components/ListControls";
 import { Empty, Loading, Modal, Notice, Pagination, useApi, usePageBounds } from "../components/ui";
 import { number } from "../format";
 import type { PageData } from "../types";
 import "./BomLedger.css";
 
-export type BomGroup = "server" | "maintenance" | "google" | "domain" | "revenue" | "funding";
+export type BomGroup = "server" | "maintenance" | "google" | "apple" | "domain" | "revenue" | "funding";
 type Entry = {
   id: string; group: BomGroup; category: string; title: string; amount: string;
   currency: BomCurrency; entryDate: string; billingPeriod: string | null;
@@ -32,6 +33,7 @@ const groups = {
   server: { title: "هزینه‌های سرور", description: "صورت‌حساب سرور، ذخیره‌سازی و زیرساخت", action: "ثبت هزینهٔ سرور", Icon: Server, categories: { vps: "سرور مجازی (VPS)", backup: "پشتیبان‌گیری", storage: "فضای ذخیره‌سازی", bandwidth: "پهنای باند", other: "سایر هزینه‌های سرور" } },
   maintenance: { title: "هزینه‌های نگهداری", description: "اشتراک ChatGPT، اعتبار سایر ابزارهای هوش مصنوعی و حقوق هم‌بنیان‌گذاران", action: "ثبت هزینهٔ نگهداری", Icon: Settings2, categories: { chatgpt: "اشتراک ChatGPT", ai_tools: "ابزار و اعتبار سایر سرویس‌ها", salary: "حقوق هم‌بنیان‌گذاران", other: "سایر هزینه‌های نگهداری" } },
   google: { title: "هزینه‌های گوگل", description: "ثبت حساب توسعه‌دهنده و هزینه‌های انتشار برنامه", action: "ثبت هزینهٔ گوگل", Icon: Globe, categories: { registration: "ثبت حساب توسعه‌دهنده", publishing: "انتشار برنامه", other: "سایر هزینه‌های گوگل" } },
+  apple: { title: "هزینه‌های اپل", description: "عضویت توسعه‌دهنده و هزینه‌های انتشار در App Store", action: "ثبت هزینهٔ اپل", Icon: Store, categories: { registration: "عضویت توسعه‌دهندهٔ اپل", publishing: "انتشار برنامه", other: "سایر هزینه‌های اپل" } },
   domain: { title: "هزینه‌های دامنه", description: "ثبت، تمدید و خدمات دامنهٔ lyzana.com", action: "ثبت هزینهٔ دامنه", Icon: Globe, categories: { registration: "ثبت دامنه", renewal: "تمدید دامنه", dns: "خدمات DNS", privacy: "حریم خصوصی دامنه", ssl: "گواهی SSL", other: "سایر هزینه‌های دامنه" } },
   revenue: { title: "درآمدها", description: "ثبت درآمد اشتراک‌ها و خدمات لیزانا", action: "ثبت درآمد", Icon: Wallet, categories: { subscription: "اشتراک کاربران", service: "خدمات", other: "سایر درآمدها" } },
   funding: { title: "سرمایه و آورده", description: "آوردهٔ بنیان‌گذاران و سرمایه‌گذاری‌های دریافت‌شده", action: "ثبت آورده", Icon: HandCoins, categories: { founder: "آوردهٔ بنیان‌گذار", investment: "سرمایه‌گذاری", other: "سایر منابع سرمایه" } },
@@ -298,7 +300,7 @@ function GoogleForm({ initial, onSaved }: { initial: GoogleSettings; onSaved: ()
 function GoogleContents({ refresh }: { refresh: number }) {
   const { data, loading, error, reload } = useApi<{ settings: GoogleSettings }>("/v1/admin/bom/google", refresh);
   const [saved, setSaved] = useState(false);
-  return <div className="bom-ledger" dir="rtl"><div className="bom-ledger-heading"><div className="bom-ledger-title"><span><Globe size={21} strokeWidth={1.6} aria-hidden="true" /></span><div><h2>حساب گوگل و انتشار</h2><p>مشخصات حساب توسعه‌دهنده و وضعیت برنامه در Google Play</p></div></div></div>
+  return <div className="bom-ledger" dir="rtl"><div className="bom-ledger-heading"><div className="bom-ledger-title"><span><GooglePlayIcon size={28} /></span><div><h2>حساب گوگل و انتشار</h2><p>مشخصات حساب توسعه‌دهنده و وضعیت برنامه در Google Play</p></div></div></div>
     {saved && <Notice success>مشخصات گوگل ذخیره شد.</Notice>}
     {loading ? <Loading /> : error ? <div className="bom-panel-error"><Notice>{error}</Notice><button type="button" className="button button-outline" onClick={reload}>تلاش دوباره</button></div> : data && <div className="bom-google-layout"><GoogleForm initial={data.settings} onSaved={() => setSaved(true)} /><aside className="bom-google-context"><ShieldCheck size={25} strokeWidth={1.5} aria-hidden="true" /><h3>پروندهٔ انتشار لیزانا</h3><p>مشخصات حساب، مسیر انتشار و لینک فروشگاه را در کنار هزینه‌های ثبت و انتشار نگه دارید.</p>{data.settings.storeUrl && playListing(data.settings.storeUrl) && <a className="button button-outline" href={data.settings.storeUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" />صفحهٔ برنامه در فروشگاه</a>}<p className="bom-form-hint">هزینهٔ ثبت حساب و هزینه‌های انتشار در دفتر «هزینه‌های گوگل» ثبت می‌شوند.</p></aside></div>}
   </div>;

@@ -12,6 +12,8 @@ export const auditActions = {
   'bom.entry_created': 'رکورد مالی ثبت شد', 'bom.entry_updated': 'رکورد مالی ویرایش شد',
   'bom.entry_voided': 'رکورد مالی باطل شد', 'bom.entry_restored': 'رکورد مالی بازیابی شد',
   'bom.google_updated': 'اطلاعات Google Play ویرایش شد',
+  'bom.google_downloads_imported': 'آمار نصب Google Play وارد شد',
+  'bom.apple_updated': 'اطلاعات App Store ویرایش شد',
 } as const;
 export const photoAreas = {
   front: 'روبه‌روی صورت', left: 'گونهٔ چپ', right: 'گونهٔ راست', forehead: 'پیشانی',

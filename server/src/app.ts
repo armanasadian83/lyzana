@@ -87,6 +87,7 @@ export function createApp(pool: Pool, config: ServerConfig) {
     next();
   });
   app.use(cors({ origin: [...config.corsOrigins], methods: ['GET', 'POST', 'PUT', 'PATCH'], allowedHeaders: ['Content-Type', 'Authorization'] }));
+  app.use('/v1/admin/bom/google/downloads/import', express.json({ limit: '1.5mb' }));
   app.use('/v1/admin/bom', express.json({ limit: '32kb' }));
   app.use(express.json({ limit: '8kb' }));
 

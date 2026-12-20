@@ -1,0 +1,236 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="ios-mint" x2=".84" y2="1"><stop stop-color="#b9ffdf"/><stop offset="1" stop-color="#54c2a8"/></linearGradient>
+    <linearGradient id="ios-sea" x2=".86" y2="1"><stop stop-color="#258984"/><stop offset="1" stop-color="#133d59"/></linearGradient>
+    <linearGradient id="ios-marigold" x2=".85" y2="1"><stop stop-color="#ffe299"/><stop offset="1" stop-color="#fba75a"/></linearGradient>
+    <linearGradient id="ios-apricot" x2=".82" y2="1"><stop stop-color="#ffc5a6"/><stop offset="1" stop-color="#f17d85"/></linearGradient>
+    <linearGradient id="ios-pearl" x2=".8" y2="1"><stop stop-color="#fff9ee"/><stop offset="1" stop-color="#ead9f2"/></linearGradient>
+    <linearGradient id="ios-iris" x2=".8" y2="1"><stop stop-color="#a59df8"/><stop offset="1" stop-color="#6255bd"/></linearGradient>
+    <linearGradient id="ios-sky" x2=".86" y2="1"><stop stop-color="#b4e2ff"/><stop offset="1" stop-color="#6c95df"/></linearGradient>
+    <linearGradient id="ios-blue" x2=".86" y2="1"><stop stop-color="#526cb9"/><stop offset="1" stop-color="#262958"/></linearGradient>
+    <linearGradient id="ios-berry" x2=".84" y2="1"><stop stop-color="#e983a2"/><stop offset="1" stop-color="#ae396c"/></linearGradient>
+    <linearGradient id="ios-sienna" x2=".8" y2="1"><stop stop-color="#f68769"/><stop offset="1" stop-color="#ab4355"/></linearGradient>
+  </defs>
+
+  <symbol id="video-call" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#ios-sea)"/>
+    <circle cx="53" cy="13" r="23" fill="#8cf0cd" opacity=".14"/>
+    <path d="M17 15h22a10 10 0 0 1 10 10v17a8 8 0 0 1-8 8h-9l-8 5-1-5h-6a8 8 0 0 1-8-8V23a8 8 0 0 1 8-8Z" fill="#13384d" opacity=".55"/>
+    <rect x="11" y="14" width="40" height="34" rx="9" fill="#dbffed"/>
+    <rect x="15" y="18" width="32" height="26" rx="6" fill="#46a6a2"/>
+    <path d="M25 25h10a3 3 0 0 1 3 3v1l7-3v11l-7-3v1a3 3 0 0 1-3 3H25a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3Z" fill="#ebfff3"/>
+    <circle cx="48" cy="17" r="5" fill="#ffbc80" stroke="#216e75" stroke-width="2"/>
+  </symbol>
+
+  <symbol id="photos" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#ios-marigold)"/>
+    <circle cx="7" cy="5" r="25" fill="#fff1b7" opacity=".48"/>
+    <rect x="13" y="12" width="35" height="34" rx="7" fill="#8e4172" transform="rotate(-13 30 29)"/>
+    <rect x="17" y="19" width="35" height="34" rx="7" fill="#fff5db" transform="rotate(8 34 36)"/>
+    <path d="M24 24h22a3 3 0 0 1 3 3v18H21V27a3 3 0 0 1 3-3Z" fill="#b7d4ee" transform="rotate(8 34 36)"/>
+    <circle cx="39" cy="30" r="4" fill="#ffe3a3"/>
+    <path d="m21 42 10-10 5 7 5-4 7 9-1 4-26-3Z" fill="#368e85"/>
+    <path d="m21 42 10-10-2 14-8-1Z" fill="#297078"/>
+  </symbol>
+
+  <symbol id="camera" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#ios-apricot)"/>
+    <circle cx="47" cy="14" r="25" fill="#ffe8ae" opacity=".32"/>
+    <path d="M13 25a6 6 0 0 1 6-6h5l4-6h10l4 6h5a6 6 0 0 1 6 6v20a6 6 0 0 1-6 6H19a6 6 0 0 1-6-6Z" fill="#7b3964" opacity=".29"/>
+    <path d="M11 24a6 6 0 0 1 6-6h7l4-5h10l4 5h5a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H17a6 6 0 0 1-6-6Z" fill="#4a2d59"/>
+    <path d="M11 27h42v-3a6 6 0 0 0-6-6h-5l-4-5H28l-4 5h-7a6 6 0 0 0-6 6Z" fill="#6e4676"/>
+    <circle cx="32" cy="33" r="11" fill="#aedbdc"/>
+    <circle cx="32" cy="33" r="7.5" fill="#325d81"/>
+    <circle cx="29.5" cy="30.5" r="2.6" fill="#ddfff2"/>
+    <rect x="44" y="22" width="5" height="3" rx="1.5" fill="#ffdfa6"/>
+  </symbol>
+
+  <symbol id="mail" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#ios-pearl)"/>
+    <path fill="#d5b9e2" opacity=".5" d="M0 49 64 21v43H0Z"/>
+    <path d="m10 28 20-15a4 4 0 0 1 4 0l20 15v20a5 5 0 0 1-5 5H15a5 5 0 0 1-5-5Z" fill="#754990"/>
+    <rect x="19" y="12" width="26" height="29" rx="4" fill="#fff6dd"/>
+    <path d="M25 21h14m-14 6h10" stroke="#b67a97" stroke-linecap="round" stroke-width="2.7"/>
+    <path d="m11 29 18 11a5 5 0 0 0 6 0l18-11v18a5 5 0 0 1-5 5H16a5 5 0 0 1-5-5Z" fill="#ed8a92"/>
+    <path d="m15 50 12-10m22 10L37 40" stroke="#b15177" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="45" cy="17" r="6" fill="#f3bb64"/>
+  </symbol>
+
+  <symbol id="maps" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#ios-blue)"/>
+    <path d="M9 19 24 13l16 5 14-5v31l-14 6-16-5-15 6Z" fill="#8fbfb8"/>
+    <path d="m24 13 16 5v32l-16-5Z" fill="#5da69d"/>
+    <path d="m40 18 14-5v31l-14 6Z" fill="#cfe6bc"/>
+    <path d="M10 40c8-1 14-8 22-4s13 6 22-4" fill="none" stroke="#e9faff" stroke-width="3"/>
+    <path d="m16 21 9 2m4 20 9 3m7-24 4-2" stroke="#397d87" stroke-linecap="round" stroke-width="2" opacity=".6"/>
+    <path d="M44 21c0 6-8 13-10 16-2-3-10-10-10-16a10 10 0 0 1 20 0Z" fill="#ffd173" stroke="#b66d61" stroke-width="1.6"/>
+    <circle cx="34" cy="21" r="3.5" fill="#795071"/>
+  </symbol>
+
+  <symbol id="weather" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#ios-sky)"/>
+    <circle cx="40" cy="22" r="13" fill="#ffda84"/>
+    <circle cx="40" cy="22" r="8" fill="#fff2bd"/>
+    <path d="M14 48a9 9 0 0 1 0-18h3a11 11 0 0 1 21-1 8 8 0 0 1 11 6 7 7 0 1 1-2 13Z" fill="#615ba7" opacity=".32"/>
+    <path d="M14 45a8 8 0 1 1 2-16 11 11 0 0 1 21-2 9 9 0 0 1 11 6 6 6 0 1 1 0 12Z" fill="#f7fcff"/>
+    <path d="M15 50h20m-11 5h17" stroke="#bfe5f7" stroke-linecap="round" stroke-width="2.5"/>
+  </symbol>
+
+  <symbol id="reminders" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#ios-iris)"/>
+    <circle cx="44" cy="46" r="25" fill="#6651a4" opacity=".33"/>
+    <rect x="15" y="14" width="35" height="38" rx="7" fill="#503d87" transform="rotate(9 32 33)"/>
+    <rect x="12" y="11" width="36" height="38" rx="7" fill="#fbf5ec"/>
+    <rect x="21" y="8" width="18" height="7" rx="3.5" fill="#ffbc8f"/>
+    <circle cx="21" cy="24" r="5" fill="#47a799"/>
+    <path d="m19 24 1.5 1.5 2.5-3" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/>
+    <circle cx="21" cy="37" r="4" fill="#e3d2ee" stroke="#9f79b1" stroke-width="1.4"/>
+    <path d="M30 24h10m-10 13h8" stroke="#745c8b" stroke-linecap="round" stroke-width="2.7"/>
+  </symbol>
+
+  <symbol id="notes" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#ios-pearl)"/>
+    <circle cx="7" cy="60" r="28" fill="#f5b98b" opacity=".37"/>
+    <g transform="rotate(-10 31 32)">
+      <rect x="14" y="13" width="34" height="41" rx="6" fill="#a95075"/>
+      <rect x="13" y="11" width="34" height="39" rx="6" fill="#ffd88d"/>
+      <path d="M19 11h4v39h-4a6 6 0 0 1-6-6V17a6 6 0 0 1 6-6Z" fill="#ef9b6b"/>
+      <path d="M28 22h12m-12 6h12m-12 6h8" stroke="#886271" stroke-linecap="round" stroke-width="2.3"/>
+    </g>
+    <path d="m42 45 4-4 4 4-5 4-5 1Z" fill="#ffe9ab"/>
+    <path d="m46 41 5-15a3 3 0 0 1 6 2l-7 17Z" fill="#5a537c"/>
+  </symbol>
+
+  <symbol id="stocks" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#ios-sea)"/>
+    <path d="M0 45 20 30l15 5 29-20v49H0Z" fill="#6ed4b4" opacity=".18"/>
+    <path d="M12 47h40M12 36h40m-40-11h40m-40-11h40" stroke="#a8d7c6" stroke-width="1.3" opacity=".45"/>
+    <path d="M16 40h8v9h-8zm12-11h8v20h-8zm13-6h8v26h-8z" fill="#64c8a9"/>
+    <path d="m13 37 10-11 8 5 17-17m-7 0h7v7" fill="none" stroke="#ffe0a2" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5"/>
+    <circle cx="23" cy="26" r="2.8" fill="#fff4bc"/>
+  </symbol>
+
+  <symbol id="news" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#ios-sienna)"/>
+    <path d="M0 4h64v17H0Z" fill="#ffc19c" opacity=".18"/>
+    <path d="m12 18 28-5 8 34-28 6a5 5 0 0 1-6-4l-6-25a5 5 0 0 1 4-6Z" fill="#ac546d"/>
+    <rect x="15" y="12" width="36" height="39" rx="5" fill="#fff3dd" transform="rotate(7 34 32)"/>
+    <g transform="rotate(7 34 32)">
+      <rect x="21" y="18" width="24" height="5" rx="2.5" fill="#854b73"/>
+      <rect x="21" y="28" width="11" height="12" rx="2" fill="#e2a36d"/>
+      <path d="M36 29h9m-9 5h9m-9 5h7m-22 5h24" stroke="#a47080" stroke-linecap="round" stroke-width="2"/>
+    </g>
+  </symbol>
+
+  <symbol id="books" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#ios-mint)"/>
+    <path d="M0 52h64v12H0Z" fill="#19746f" opacity=".22"/>
+    <ellipse cx="33" cy="51" rx="23" ry="4" fill="#255f67" opacity=".24"/>
+    <rect x="13" y="15" width="12" height="33" rx="3" fill="#574783"/>
+    <rect x="26" y="12" width="12" height="36" rx="3" fill="#e4898e"/>
+    <rect x="40" y="18" width="11" height="31" rx="3" fill="#fff0ad" transform="rotate(-12 44 31)"/>
+    <path d="M17 23h4m-4 18h4m9-22h4m-4 4h4m9 1 4-1m-2 17 4-1" stroke="#f9eee9" stroke-linecap="round" stroke-width="2"/>
+    <path d="M43 24l4-1m-2 17 4-1" stroke="#b47b65" stroke-linecap="round" stroke-width="2"/>
+    <path d="M11 49h43" stroke="#216965" stroke-linecap="round" stroke-width="3"/>
+  </symbol>
+
+  <symbol id="store" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#ios-iris)"/>
+    <circle cx="9" cy="50" r="25" fill="#baa0f8" opacity=".32"/>
+    <path d="M21 21h22l7 10v16a5 5 0 0 1-5 5H20a5 5 0 0 1-5-5V32Z" fill="#493781" opacity=".41"/>
+    <path d="M24 25v-6a8 8 0 0 1 16 0v6" fill="none" stroke="#fff0cc" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M17 23h29l5 8-4 17H17l-4-17Z" fill="#ffcb8d"/>
+    <path d="M13 31h38l-4 17H17Z" fill="#ee9c9b"/>
+    <path d="m31 31 2.5 4.5 5 1-3.5 3.5.5 5-4.5-2.5-4.5 2.5.5-5-3.5-3.5 5-1Z" fill="#6a4b86"/>
+  </symbol>
+
+  <symbol id="podcasts" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#ios-mint)"/>
+    <circle cx="32" cy="33" r="22" fill="#e1ffe5" opacity=".61"/>
+    <path d="M13 27v10m5-13v16m28-16v16m5-13v10" stroke="#479295" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="26" y="14" width="12" height="25" rx="6" fill="#524171"/>
+    <path d="M29 22h6m-6 5h6" stroke="#d7b4e8" stroke-linecap="round" stroke-width="1.7"/>
+    <path d="M22 33v2a10 10 0 0 0 20 0v-2m-10 12v6m-6 0h12" fill="none" stroke="#56427b" stroke-linecap="round" stroke-width="3"/>
+  </symbol>
+
+  <symbol id="tv" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#ios-marigold)"/>
+    <path d="M0 44 64 5v12L0 56Z" fill="#fff0ba" opacity=".34"/>
+    <path d="m23 11 8 8 10-8M20 49l-3 5m29-5 3 5" fill="none" stroke="#80526a" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+    <rect x="10" y="18" width="44" height="32" rx="8" fill="#75466d"/>
+    <rect x="14" y="22" width="31" height="24" rx="5" fill="#9cdbc7"/>
+    <path d="M14 39c11 0 17-7 31-10v12a5 5 0 0 1-5 5H19a5 5 0 0 1-5-5Z" fill="#63b4ae"/>
+    <path d="m26 27 9 7-9 6Z" fill="#fff5c3"/>
+    <circle cx="49" cy="30" r="2.5" fill="#ffcb79"/>
+    <circle cx="49" cy="38" r="2" fill="#f3949e"/>
+  </symbol>
+
+  <symbol id="health" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#ios-pearl)"/>
+    <path d="M0 64V41l64-19v42Z" fill="#f0c2d5" opacity=".45"/>
+    <circle cx="32" cy="31" r="20" fill="#f6a0ad"/>
+    <path d="M32 43c-3-3-14-10-14-17a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 7-11 14-14 17Z" fill="#a74470"/>
+    <path d="M12 33h11l4-6 4 11 5-8 3 3h13" fill="none" stroke="#fff4dd" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8"/>
+    <circle cx="46" cy="17" r="3" fill="#fff2cf"/>
+  </symbol>
+
+  <symbol id="settings" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#ios-pearl)"/>
+    <circle cx="43" cy="51" r="28" fill="#bdb9ec" opacity=".42"/>
+    <rect x="12" y="13" width="42" height="40" rx="9" fill="#725e8f" opacity=".33"/>
+    <rect x="10" y="11" width="42" height="40" rx="9" fill="#767797"/>
+    <path d="M19 21h24m-24 10h24m-24 10h24" stroke="#d5d9f0" stroke-linecap="round" stroke-width="2.5"/>
+    <rect x="23" y="17" width="7" height="8" rx="3" fill="#a9e0ca"/>
+    <rect x="34" y="27" width="7" height="8" rx="3" fill="#ffd59b"/>
+    <rect x="26" y="37" width="7" height="8" rx="3" fill="#fac3cb"/>
+  </symbol>
+
+  <symbol id="wallet" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#ios-sky)"/>
+    <circle cx="10" cy="12" r="25" fill="#ccf2ff" opacity=".55"/>
+    <rect x="16" y="15" width="31" height="23" rx="4" fill="#6574b8" transform="rotate(-13 31 26)"/>
+    <rect x="20" y="20" width="32" height="20" rx="4" fill="#e7b8d5" transform="rotate(9 33 30)"/>
+    <path d="M11 29a5 5 0 0 1 5-5h30a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H17a6 6 0 0 1-6-6Z" fill="#447c8f"/>
+    <path d="M11 30a4 4 0 0 1 4-4h30a5 5 0 0 1 5 5v13a4 4 0 0 1-4 4H16a5 5 0 0 1-5-5Z" fill="#66b3aa"/>
+    <path d="M51 34H41a5 5 0 0 0 0 10h10a3 3 0 0 0 3-3v-4a3 3 0 0 0-3-3Z" fill="#ffd78b"/>
+    <circle cx="44" cy="39" r="2" fill="#926270"/>
+  </symbol>
+
+  <symbol id="phone" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#ios-sea)"/>
+    <circle cx="18" cy="16" r="25" fill="#99e4bd" opacity=".16"/>
+    <path d="M18 37c0-6 5-10 11-11h6c6 1 11 5 11 11l4 9a4 4 0 0 1-4 5H18a4 4 0 0 1-4-5Z" fill="#81d5ba"/>
+    <path d="M13 23a30 30 0 0 1 38 0c2 2 3 5 1 7l-4 3c-2 1-4 0-5-2l-2-5c-6-3-12-3-18 0l-2 5c-1 2-3 3-5 2l-4-3c-2-2-1-5 1-7Z" fill="#ffdda0"/>
+    <circle cx="32" cy="40" r="7" fill="#33667a" stroke="#b9e5d0" stroke-width="2"/>
+    <circle cx="32" cy="40" r="2" fill="#fddf9d"/>
+  </symbol>
+
+  <symbol id="messages" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#ios-berry)"/>
+    <circle cx="49" cy="12" r="22" fill="#ffc6c0" opacity=".16"/>
+    <path d="M24 36c0-8 7-14 16-14s16 6 16 14-7 14-16 14h-3l-7 5v-8c-4-2-6-6-6-11Z" fill="#6d3e72"/>
+    <path d="M8 27c0-8 8-15 18-15s18 7 18 15-8 15-18 15h-4l-9 6 1-10c-4-3-6-7-6-11Z" fill="#fff0cb"/>
+    <circle cx="18" cy="27" r="2.2" fill="#94627e"/><circle cx="26" cy="27" r="2.2" fill="#94627e"/><circle cx="34" cy="27" r="2.2" fill="#94627e"/>
+    <path d="M40 43h8" stroke="#deb0be" stroke-linecap="round" stroke-width="2"/>
+  </symbol>
+
+  <symbol id="browser" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#ios-blue)"/>
+    <path d="M3 42c17-17 37-21 56-23M8 51c18-14 37-18 52-18" fill="none" stroke="#94a4e1" stroke-width="1.7" opacity=".36"/>
+    <circle cx="32" cy="32" r="19" fill="#75c3c0" stroke="#d6f2df" stroke-width="2"/>
+    <ellipse cx="32" cy="32" rx="9" ry="18" fill="none" stroke="#386e91" stroke-width="1.7"/>
+    <path d="M14 32h36M18 22c7 5 21 5 28 0M18 42c7-5 21-5 28 0" fill="none" stroke="#386e91" stroke-width="1.7"/>
+    <path d="m43 17 9-7 5 3-4 9-3-1-3 4-1-6Z" fill="#ffe194"/>
+    <circle cx="12" cy="49" r="2.5" fill="#f6b6c0"/>
+  </symbol>
+
+  <symbol id="music" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="url(#ios-marigold)"/>
+    <circle cx="32" cy="32" r="24" fill="#ec9b88" opacity=".68"/>
+    <path d="M18 37v-7a14 14 0 0 1 28 0v7" fill="none" stroke="#663d6a" stroke-linecap="round" stroke-width="5"/>
+    <rect x="13" y="32" width="12" height="16" rx="5" fill="#74527f"/>
+    <rect x="39" y="32" width="12" height="16" rx="5" fill="#74527f"/>
+    <path d="M18 37v6m28-6v6" stroke="#fcc6a7" stroke-linecap="round" stroke-width="2.5"/>
+    <path d="M30 36v5m4-8v11" stroke="#fff0b7" stroke-linecap="round" stroke-width="2.5"/>
+  </symbol>
+</svg>

@@ -62,6 +62,10 @@
   background: #fff8fa;
 }
 
+.mobile-demo-device-switch {
+  font: 750 10px/1 system-ui, sans-serif;
+}
+
 .mobile-demo-phone::before,
 .mobile-demo-phone::after {
   position: absolute;
@@ -71,6 +75,23 @@
   background: linear-gradient(#7e6776, #322831);
   content: "";
   pointer-events: none;
+}
+
+.mobile-demo-panel.mobile-demo-platform-android {
+  padding: 4px;
+  border-color: #494550;
+  border-radius: 25px;
+  background: linear-gradient(150deg, #bbb4bc, #57515f 21%, #25222b 61%, #79717f);
+  box-shadow: inset 0 0 0 1px #e0d4e54a, 0 15px 26px #3f324347, 0 2px 6px #251d2c3d;
+}
+
+.mobile-demo-platform-android::before { display: none; }
+
+.mobile-demo-platform-android::after {
+  top: 21%;
+  height: 41px;
+  background: #58515f;
+  box-shadow: 0 60px #58515f;
 }
 
 .mobile-demo-phone::before {
@@ -94,6 +115,10 @@
 }
 
 .mobile-demo-screen {
+  --demo-status-height: 35px;
+  --demo-gesture-height: 21px;
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -106,12 +131,18 @@
   text-align: right;
 }
 
+.mobile-demo-platform-android .mobile-demo-screen {
+  --demo-gesture-height: 34px;
+  border-radius: 20px;
+}
+
 .mobile-demo-system {
   position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex: 0 0 35px;
+  flex: 0 0 var(--demo-status-height);
   padding: 3px 16px 0;
   color: #2b2029;
   font-size: 10px;
@@ -143,6 +174,26 @@
   background: radial-gradient(circle at 30% 28%, #564c72, #231d34 42%, #151019 70%);
   content: "";
 }
+
+.mobile-demo-platform-android .mobile-demo-island {
+  top: 11px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.mobile-demo-platform-android .mobile-demo-island::after {
+  inset: 3px;
+  width: auto;
+  height: auto;
+}
+
+.is-launcher-open .mobile-demo-system {
+  color: #fff;
+  text-shadow: 0 1px 3px #20152380;
+}
+
+.is-launcher-open .mobile-demo-system-icons { filter: drop-shadow(0 1px 2px #20152380); }
 
 .mobile-demo-system-icons {
   display: flex;
@@ -189,6 +240,48 @@
   .mobile-demo-panel.is-dragging .mobile-demo-phone-actions { opacity: 1; pointer-events: auto; }
 }
 
+.mobile-demo-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mobile-demo-app-layer,
+.mobile-demo-launcher-layer {
+  z-index: 1;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  transition: opacity 230ms ease, transform 300ms cubic-bezier(0.2, 0.75, 0.3, 1);
+}
+
+.mobile-demo-app-layer {
+  opacity: calc(1 - var(--md-home-progress) * 0.38);
+  transform: translateY(calc(-17px * var(--md-home-progress))) scale(calc(1 - var(--md-home-progress) * 0.12));
+}
+
+.mobile-demo-launcher-layer {
+  pointer-events: none;
+  opacity: calc(var(--md-home-progress) * 0.67);
+  transform: translateY(calc(10px * (1 - var(--md-home-progress)))) scale(0.98);
+}
+
+.is-pulling-home .mobile-demo-app-layer,
+.is-pulling-home .mobile-demo-launcher-layer { transition: none; }
+
+.is-launcher-open .mobile-demo-app-layer {
+  opacity: 0;
+  transform: translateY(-18px) scale(0.88);
+}
+
+.is-launcher-open .mobile-demo-launcher-layer {
+  pointer-events: auto;
+  opacity: 1;
+  transform: none;
+}
+
 .mobile-demo-scroll {
   flex: 1;
   min-height: 0;
@@ -199,15 +292,88 @@
   scrollbar-color: #d3a9ba70 transparent;
 }
 
+.mobile-demo-home-gesture {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: end center;
+  flex: 0 0 var(--demo-gesture-height);
+  width: max(45%, 124px);
+  min-width: 0;
+  margin: 0 auto;
+  padding: 0 0 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.mobile-demo-home-gesture.is-pressed { cursor: grabbing; }
+
+.mobile-demo-home-gesture:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
 .mobile-demo-home-indicator {
-  width: 33%;
-  max-width: 112px;
+  width: 73%;
   height: 3px;
-  flex: 0 0 3px;
-  margin: 1px auto 6px;
   border-radius: 8px;
   background: #353039cb;
+  transition: transform 160ms ease, background 160ms ease;
+  pointer-events: none;
 }
+
+.mobile-demo-home-gesture:not(:disabled):hover .mobile-demo-home-indicator,
+.mobile-demo-home-gesture.is-pressed .mobile-demo-home-indicator {
+  background: #a73c51;
+  transform: scaleX(1.13);
+}
+
+.is-launcher-open .mobile-demo-home-indicator {
+  background: #fffc;
+  box-shadow: 0 1px 3px #20152380;
+}
+
+.mobile-demo-android-navigation {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  flex: 0 0 var(--demo-gesture-height);
+  align-items: stretch;
+  padding-inline: 8%;
+  border-top: 1px solid #502f4017;
+  color: #412e3c;
+  background: #fff8f9a6;
+}
+
+.is-launcher-open .mobile-demo-android-navigation {
+  border-color: #ffffff17;
+  color: #fff;
+  background: #1418313d;
+}
+
+.mobile-demo-android-navigation button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  color: inherit;
+  background: transparent;
+  touch-action: manipulation;
+}
+
+.mobile-demo-android-navigation button:not(:disabled) { cursor: pointer; }
+.mobile-demo-android-navigation button:not(:disabled):hover { background: #87668029; }
+.is-launcher-open .mobile-demo-android-navigation button:not(:disabled):hover { background: #ffffff2a; }
+.mobile-demo-android-navigation button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.mobile-demo-android-navigation button:disabled { opacity: 0.6; cursor: default; }
+.mobile-demo-recent-apps svg { transform: rotate(90deg); }
 
 .mobile-demo-back-row {
   padding: 3px 14px 0;
@@ -336,16 +502,23 @@
 }
 
 @media (max-height: 520px) {
-  .mobile-demo-system { flex-basis: 29px; }
+  .mobile-demo-screen { --demo-status-height: 29px; }
   .mobile-demo-island { top: 5px; }
   .mobile-demo-phone-actions { inset: 1px 9px 0; }
   .mobile-demo-control { width: 24px; height: 24px; flex-basis: 24px; }
   .mobile-demo-phone::before { top: 25%; height: 24px; box-shadow: 0 31px #56444f; }
   .mobile-demo-phone::after { top: 38%; height: 36px; }
+  .mobile-demo-platform-android .mobile-demo-island { top: 8px; }
+  .mobile-demo-platform-android::after { top: 18%; height: 26px; box-shadow: 0 38px #58515f; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mobile-demo-app-layer,
+  .mobile-demo-launcher-layer,
+  .mobile-demo-home-indicator,
   .mobile-demo-system-time,
   .mobile-demo-system-icons,
   .mobile-demo-phone-actions { transition: none; }
+  .mobile-demo-app-layer,
+  .mobile-demo-launcher-layer { transform: none; }
 }

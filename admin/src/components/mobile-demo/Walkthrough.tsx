@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 import {
   ArrowRight, Camera, Check, ChevronLeft, Image as ImageIcon, Images,
   KeyRound, LockKeyhole, ScanFace, Smartphone, Sparkles, Sun, WandSparkles,
@@ -9,6 +9,7 @@ import "./walkthrough.css";
 type AnalysisKind = "skin" | "hair";
 type SampleSource = "camera" | "gallery";
 type CaptureStage = "type" | "photo" | "review";
+export type WalkthroughNavigation = { goBack: () => void };
 
 // Copy mirrors the native walkthrough. This preview deliberately has no native/API imports.
 const areas = {
@@ -36,9 +37,10 @@ function WalkthroughHeader({ caption, onBack }: { caption: string; onBack: () =>
   );
 }
 
-export function MobileDemoSignIn({ onDone, onBack }: {
+export function MobileDemoSignIn({ onDone, onBack, navigationRef }: {
   onDone: (phone: string) => void;
   onBack: () => void;
+  navigationRef: Ref<WalkthroughNavigation>;
 }) {
   const [stage, setStage] = useState<"phone" | "otp">("phone");
   const [phone, setPhone] = useState("");
@@ -55,6 +57,8 @@ export function MobileDemoSignIn({ onDone, onBack }: {
     if (phoneStage) onBack();
     else { setStage("phone"); setNotice(""); }
   }
+
+  useImperativeHandle(navigationRef, () => ({ goBack: back }));
 
   return (
     <section className="md-walkthrough md-walk-signin" dir="rtl" aria-label="ورود نمایشی لیزانا">
@@ -127,9 +131,10 @@ export function MobileDemoSignIn({ onDone, onBack }: {
   );
 }
 
-export function MobileDemoCapture({ onDone, onBack }: {
+export function MobileDemoCapture({ onDone, onBack, navigationRef }: {
   onDone: (kind: AnalysisKind) => void;
   onBack: () => void;
+  navigationRef: Ref<WalkthroughNavigation>;
 }) {
   const [kind, setKind] = useState<AnalysisKind | null>(null);
   const [stage, setStage] = useState<CaptureStage>("type");
@@ -153,6 +158,8 @@ export function MobileDemoCapture({ onDone, onBack }: {
     if (index > 0) setIndex(index - 1);
     else setStage("type");
   }
+
+  useImperativeHandle(navigationRef, () => ({ goBack: back }));
 
   function next() {
     if (stage === "type" && kind) { setIndex(0); setReturnToReview(false); setStage("photo"); }

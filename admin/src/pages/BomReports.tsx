@@ -24,7 +24,7 @@ type Usage = PageData<ApiCall> & {
 };
 
 const costLabels: Record<string, string> = {
-  api: "هزینهٔ OpenRouter", server: "سرور و VPS", maintenance: "نگهداری", google: "Google Play", domain: "دامنه و خدمات",
+  api: "هزینهٔ OpenRouter", server: "سرور و VPS", maintenance: "نگهداری", google: "Google Play", apple: "App Store", domain: "دامنه و خدمات",
 };
 const callStatus: Record<ApiCall["status"], string> = { completed: "تکمیل‌شده", failed: "ناموفق", unknown: "نامشخص" };
 
